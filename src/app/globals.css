@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-primary: #D96C91;
+  --color-primary-hover: #C85B80;
+  --color-primary-soft: #FBE8EF;
+  --color-background: #FFF9FA;
+  --color-surface: #FFFFFF;
+  --color-text-primary: #382D32;
+  --color-text-secondary: #82747A;
+  --color-border: #F0E4E8;
+  --color-success: #39866A;
+  --color-danger: #C65C64;
+  --color-warning: #C18A43;
+  --color-info: #6687A8;
+
+  --font-sans: var(--font-anuphan), "Anuphan", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  --kk-primary: #D96C91;
+  --kk-primary-hover: #C85B80;
+  --kk-primary-soft: #FBE8EF;
+  --kk-background: #FFF9FA;
+  --kk-surface: #FFFFFF;
+  --kk-text-primary: #382D32;
+  --kk-text-secondary: #82747A;
+  --kk-border: #F0E4E8;
+  --kk-success: #39866A;
+  --kk-danger: #C65C64;
+  --kk-warning: #C18A43;
+  --kk-info: #6687A8;
+}
+
+html,
+body {
+  background-color: var(--kk-background);
+  color: var(--kk-text-primary);
+  font-family: var(--font-anuphan), "Anuphan", ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+/* Safe area helpers for iOS PWA / Safari */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

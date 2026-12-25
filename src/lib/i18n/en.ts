@@ -1,0 +1,63 @@
+import type { Dictionary } from "./th";
+
+export const en: Record<keyof Dictionary, Record<string, string>> = {
+  brand: {
+    name: "KongKlang",
+    thaiName: "KongKlang",
+    tagline: "Pool funds, spend together, stay transparent",
+    subtitle:
+      "Manage shared funds and split expenses transparently with friends, family, or teams.",
+  },
+  nav: {
+    home: "Home",
+    funds: "Funds",
+    add: "Add",
+    activity: "Activity",
+    profile: "Profile",
+    collapse: "Collapse menu",
+    expand: "Expand menu",
+    logout: "Sign out",
+  },
+  auth: {
+    loginTitle: "Sign in",
+    loginSubtitle: "Welcome back to KongKlang",
+    registerTitle: "Create account",
+    registerSubtitle: "Start managing shared funds transparently in minutes",
+    forgotTitle: "Forgot password",
+    forgotSubtitle: "Enter your email to receive a password reset link",
+    resetTitle: "Reset password",
+    resetSubtitle: "Choose a strong new password for your account",
+    verifyTitle: "Verify email",
+    emailLabel: "Email",
+    emailPlaceholder: "you@example.com",
+    passwordLabel: "Password",
+    passwordPlaceholder: "At least 8 characters",
+    confirmPasswordLabel: "Confirm password",
+    displayNameLabel: "Display name",
+    displayNamePlaceholder: "Your name",
+    loginButton: "Sign in",
+    registerButton: "Create account",
+    forgotButton: "Send reset link",
+    resetButton: "Save new password",
+    noAccount: "Don't have an account?",
+    hasAccount: "Already have an account?",
+    forgotLink: "Forgot password?",
+    backToLogin: "Back to sign in",
+  },
+  dashboard: {
+    greeting: "Hello",
+    emptyTitle: "Ready for your first shared fund",
+    emptyDescription:
+      "Phase 0 foundation is active — Groups, Organizations, and Funds will arrive in Phase 1.",
+    emailUnverifiedWarning: "Your email address has not been verified yet",
+    emailVerifiedBadge: "Email verified",
+  },
+  common: {
+    loading: "Loading...",
+    retry: "Try again",
+    backHome: "Back to home",
+    errorTitle: "Something went wrong",
+    notFoundTitle: "Page not found",
+    notFoundDescription: "The page you are looking for does not exist.",
+  },
+};

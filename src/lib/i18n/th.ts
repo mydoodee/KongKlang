@@ -1,0 +1,63 @@
+export const th = {
+  brand: {
+    name: "KongKlang",
+    thaiName: "กองกลาง",
+    tagline: "รวมเงิน ใช้ร่วมกัน ตรวจสอบได้",
+    subtitle:
+      "จัดการเงินกองกลางและหารค่าใช้จ่ายร่วมกับเพื่อน ครอบครัว หรือองค์กรอย่างโปร่งใส",
+  },
+  nav: {
+    home: "หน้าหลัก",
+    funds: "กองกลาง",
+    add: "เพิ่มรายการ",
+    activity: "กิจกรรม",
+    profile: "โปรไฟล์",
+    collapse: "ย่อเมนู",
+    expand: "ขยายเมนู",
+    logout: "ออกจากระบบ",
+  },
+  auth: {
+    loginTitle: "เข้าสู่ระบบ",
+    loginSubtitle: "ยินดีต้อนรับกลับมาที่กองกลาง",
+    registerTitle: "สร้างบัญชีใหม่",
+    registerSubtitle: "เริ่มต้นจัดการเงินกองกลางอย่างโปร่งใสในไม่กี่ขั้นตอน",
+    forgotTitle: "ลืมรหัสผ่าน",
+    forgotSubtitle: "กรอกอีเมลของคุณเพื่อรับลิงก์ตั้งรหัสผ่านใหม่",
+    resetTitle: "ตั้งรหัสผ่านใหม่",
+    resetSubtitle: "กำหนดรหัสผ่านใหม่ที่ปลอดภัยสำหรับบัญชีของคุณ",
+    verifyTitle: "ยืนยันอีเมล",
+    emailLabel: "อีเมล",
+    emailPlaceholder: "you@example.com",
+    passwordLabel: "รหัสผ่าน",
+    passwordPlaceholder: "อย่างน้อย 8 ตัวอักษร",
+    confirmPasswordLabel: "ยืนยันรหัสผ่าน",
+    displayNameLabel: "ชื่อที่แสดง",
+    displayNamePlaceholder: "เช่น มินตรา หรือ พี่ต้น",
+    loginButton: "เข้าสู่ระบบ",
+    registerButton: "สมัครสมาชิก",
+    forgotButton: "ส่งลิงก์ตั้งรหัสผ่านใหม่",
+    resetButton: "บันทึกรหัสผ่านใหม่",
+    noAccount: "ยังไม่มีบัญชี?",
+    hasAccount: "มีบัญชีอยู่แล้ว?",
+    forgotLink: "ลืมรหัสผ่าน?",
+    backToLogin: "กลับไปหน้าเข้าสู่ระบบ",
+  },
+  dashboard: {
+    greeting: "สวัสดี",
+    emptyTitle: "พร้อมเริ่มต้นกองกลางแรกของคุณแล้ว",
+    emptyDescription:
+      "ระบบพื้นฐาน (Phase 0) พร้อมใช้งานแล้ว — ฟีเจอร์สร้างกลุ่ม องค์กร และกองทุนจะเปิดใช้งานใน Phase 1",
+    emailUnverifiedWarning: "อีเมลของคุณยังไม่ได้รับการยืนยัน",
+    emailVerifiedBadge: "ยืนยันอีเมลแล้ว",
+  },
+  common: {
+    loading: "กำลังโหลดข้อมูล...",
+    retry: "ลองใหม่อีกครั้ง",
+    backHome: "กลับหน้าหลัก",
+    errorTitle: "เกิดข้อผิดพลาดบางอย่าง",
+    notFoundTitle: "ไม่พบหน้าที่คุณต้องการ",
+    notFoundDescription: "ลิงก์นี้อาจถูกย้ายหรือไม่มีอยู่ในระบบ",
+  },
+} as const;
+
+export type Dictionary = typeof th;
