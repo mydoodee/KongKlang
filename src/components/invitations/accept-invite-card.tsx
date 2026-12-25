@@ -96,12 +96,12 @@ export function AcceptInviteCard({
               กรุณาเข้าสู่ระบบหรือสมัครสมาชิกก่อนตอบรับคำเชิญ
             </Alert>
             <div className="grid gap-2 sm:grid-cols-2">
-              <Link href="/login">
+              <Link href={`/login?next=${encodeURIComponent(`/invite/${token}`)}`}>
                 <Button size="lg" fullWidth>
                   เข้าสู่ระบบ
                 </Button>
               </Link>
-              <Link href="/register">
+              <Link href={`/register?next=${encodeURIComponent(`/invite/${token}`)}`}>
                 <Button variant="secondary" size="lg" fullWidth>
                   สมัครสมาชิกใหม่
                 </Button>

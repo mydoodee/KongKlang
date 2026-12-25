@@ -23,7 +23,7 @@ const registerFormSchema = registerSchema
 
 type RegisterFormValues = z.infer<typeof registerFormSchema>;
 
-export function RegisterForm() {
+export function RegisterForm({ nextUrl = "/dashboard" }: { nextUrl?: string }) {
   const router = useRouter();
   const [serverError, setServerError] = React.useState<string | null>(null);
 
@@ -60,7 +60,7 @@ export function RegisterForm() {
         setServerError(json.error?.message ?? "สมัครสมาชิกไม่สำเร็จ");
         return;
       }
-      router.push("/dashboard");
+      router.push(nextUrl);
       router.refresh();
     } catch {
       setServerError("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง");
@@ -150,7 +150,11 @@ export function RegisterForm() {
       <p className="pt-2 text-center text-sm text-[#82747A]">
         มีบัญชีอยู่แล้ว?{" "}
         <Link
-          href="/login"
+          href={
+            nextUrl !== "/dashboard"
+              ? `/login?next=${encodeURIComponent(nextUrl)}`
+              : "/login"
+          }
           className="font-semibold text-[#D96C91] hover:text-[#C85B80] hover:underline"
         >
           เข้าสู่ระบบ

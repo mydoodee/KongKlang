@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { loginSchema, type LoginInput } from "@/modules/auth/auth.validation";
 
-export function LoginForm() {
+export function LoginForm({ nextUrl = "/dashboard" }: { nextUrl?: string }) {
   const router = useRouter();
   const [serverError, setServerError] = React.useState<string | null>(null);
 
@@ -39,7 +39,7 @@ export function LoginForm() {
         setServerError(json.error?.message ?? "เข้าสู่ระบบไม่สำเร็จ");
         return;
       }
-      router.push("/dashboard");
+      router.push(nextUrl);
       router.refresh();
     } catch {
       setServerError("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง");
@@ -105,7 +105,11 @@ export function LoginForm() {
       <p className="pt-2 text-center text-sm text-[#82747A]">
         ยังไม่มีบัญชี?{" "}
         <Link
-          href="/register"
+          href={
+            nextUrl !== "/dashboard"
+              ? `/register?next=${encodeURIComponent(nextUrl)}`
+              : "/register"
+          }
           className="font-semibold text-[#D96C91] hover:text-[#C85B80] hover:underline"
         >
           สมัครสมาชิก

@@ -16,10 +16,19 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const params = await searchParams;
+  const rawNext = typeof params.next === "string" ? params.next : "";
+  const safeNext =
+    rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/dashboard";
+
   const user = await getCurrentUser();
   if (user) {
-    redirect("/dashboard");
+    redirect(safeNext);
   }
 
   return (
@@ -29,7 +38,7 @@ export default async function LoginPage() {
         <CardDescription>ยินดีต้อนรับกลับมาที่กองกลาง</CardDescription>
       </CardHeader>
       <CardContent>
-        <LoginForm />
+        <LoginForm nextUrl={safeNext} />
       </CardContent>
     </Card>
   );

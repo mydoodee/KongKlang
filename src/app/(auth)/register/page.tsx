@@ -16,10 +16,19 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function RegisterPage() {
+export default async function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const params = await searchParams;
+  const rawNext = typeof params.next === "string" ? params.next : "";
+  const safeNext =
+    rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/dashboard";
+
   const user = await getCurrentUser();
   if (user) {
-    redirect("/dashboard");
+    redirect(safeNext);
   }
 
   return (
@@ -31,7 +40,7 @@ export default async function RegisterPage() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <RegisterForm />
+        <RegisterForm nextUrl={safeNext} />
       </CardContent>
     </Card>
   );
