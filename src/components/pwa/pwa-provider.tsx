@@ -84,9 +84,14 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
-        // SW registration may be skipped in restricted environments
-      });
+      navigator.serviceWorker
+        .register("/sw.js", { scope: "/" })
+        .then((registration) => {
+          registration.update().catch(() => {});
+        })
+        .catch(() => {
+          // SW registration may be skipped in restricted environments
+        });
     }
 
     let noticeTimer: ReturnType<typeof setTimeout> | null = null;

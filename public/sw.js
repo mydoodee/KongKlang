@@ -4,12 +4,12 @@
 // - Caches ONLY static icons and the /offline fallback shell.
 // - Never queues or posts financial mutations offline without server confirmation.
 
-const CACHE_NAME = "kongklang-static-v1";
+const CACHE_NAME = "kongklang-static-v2";
 const STATIC_ASSETS = [
   "/offline",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "/icons/apple-touch-icon.png",
+  "/icons/app-icon-192.png",
+  "/icons/app-icon-512.png",
+  "/icons/app-apple-touch-icon.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -50,20 +50,18 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static icon assets: cache-first
+  // Static icon assets: network-first with cache fallback so icon updates propagate immediately
   if (url.pathname.startsWith("/icons/")) {
     event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ||
-          fetch(request).then((res) => {
-            if (res.ok) {
-              const clone = res.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-            }
-            return res;
-          })
-      )
+      fetch(request)
+        .then((res) => {
+          if (res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match(request))
     );
     return;
   }
