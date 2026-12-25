@@ -208,18 +208,20 @@ export function SlipScannerDropzone({
       {activeScanError ? <Alert variant="warning">{activeScanError}</Alert> : null}
 
       {activeResult ? (
-        <div className="space-y-2 rounded-xl border border-[#F0E4E8] bg-white p-3">
+        <div className="space-y-2.5 rounded-xl border border-[#F0E4E8] bg-white p-3.5">
           <div className="flex flex-wrap items-center gap-1.5">
             {activeResult.qrVerified ? (
               <Badge variant="success">
                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                 QR สลิปธนาคารไทย ({activeResult.bankName})
               </Badge>
+            ) : activeResult.bankName ? (
+              <Badge variant="neutral">{activeResult.bankName}</Badge>
             ) : null}
             {activeResult.amount ? (
               <Badge variant="primary">
                 <Sparkles className="h-3 w-3" aria-hidden="true" />
-                ดึงยอด {activeResult.amount} บาทแล้ว
+                ยอด {activeResult.amount} บาท
               </Badge>
             ) : null}
             {activeResult.referenceNo ? (
@@ -227,7 +229,47 @@ export function SlipScannerDropzone({
             ) : null}
           </div>
 
-          <p className="text-xs text-[#382D32]">{activeResult.summaryText}</p>
+          <p className="text-xs font-medium text-[#382D32]">
+            {activeResult.summaryText}
+          </p>
+
+          {activeResult.senderName ||
+          activeResult.recipientName ||
+          activeResult.occurredAtLocal ||
+          activeResult.memo ? (
+            <div className="grid gap-1.5 rounded-lg border border-[#F0E4E8] bg-[#FFF9FA] p-2.5 text-xs text-[#382D32] sm:grid-cols-2">
+              {activeResult.senderName ? (
+                <p>
+                  <span className="text-[#82747A]">ผู้โอน:</span>{" "}
+                  <strong>{activeResult.senderName}</strong>
+                </p>
+              ) : null}
+              {activeResult.recipientName ? (
+                <p>
+                  <span className="text-[#82747A]">ผู้รับ / ร้านค้า:</span>{" "}
+                  <strong>{activeResult.recipientName}</strong>
+                </p>
+              ) : null}
+              {activeResult.occurredAtLocal ? (
+                <p>
+                  <span className="text-[#82747A]">วัน–เวลาตามสลิป:</span>{" "}
+                  <strong className="tabular-nums">
+                    {activeResult.occurredAtLocal.replace("T", " ")}
+                  </strong>
+                </p>
+              ) : null}
+              {activeResult.memo ? (
+                <p>
+                  <span className="text-[#82747A]">บันทึกช่วยจำ:</span>{" "}
+                  <strong>{activeResult.memo}</strong>
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {activeResult.aiError ? (
+            <Alert variant="warning">{activeResult.aiError}</Alert>
+          ) : null}
 
           {activeResult.duplicateDetected && activeResult.duplicateWarning ? (
             <Alert variant="danger">

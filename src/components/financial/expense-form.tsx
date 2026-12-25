@@ -50,6 +50,7 @@ export function ExpenseForm({
   const [amount, setAmount] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [vendorName, setVendorName] = React.useState("");
+  const [incurredAtLocal, setIncurredAtLocal] = React.useState("");
   const [paidByUserId, setPaidByUserId] = React.useState(currentUserId);
   const [paymentMethod, setPaymentMethod] = React.useState<
     "BANK_TRANSFER" | "CASH" | "CARD" | "OTHER"
@@ -81,10 +82,13 @@ export function ExpenseForm({
     if (parsed.qrVerified || parsed.bankName) {
       setPaymentMethod("BANK_TRANSFER");
     }
-    if (parsed.vendorName && !vendorName.trim()) {
+    if (parsed.occurredAtLocal) {
+      setIncurredAtLocal(parsed.occurredAtLocal);
+    }
+    if (parsed.vendorName) {
       setVendorName(parsed.vendorName);
     }
-    if (parsed.description && !description.trim()) {
+    if (parsed.description) {
       setDescription(parsed.description);
     }
     if (parsed.suggestedCategoryCode) {
@@ -131,6 +135,9 @@ export function ExpenseForm({
           amount,
           description,
           vendorName,
+          ...(incurredAtLocal
+            ? { incurredAt: new Date(`${incurredAtLocal}:00+07:00`).toISOString() }
+            : {}),
           paidByUserId,
           paymentMethod,
           fundingSource,
@@ -182,6 +189,7 @@ export function ExpenseForm({
       setAmount("");
       setDescription("");
       setVendorName("");
+      setIncurredAtLocal("");
       setFile(null);
       setMessage({
         type: "success",
@@ -329,22 +337,34 @@ export function ExpenseForm({
         </div>
       </div>
 
-      {members.length > 0 ? (
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <Label htmlFor="exp-paidby">ผู้จ่ายเงินจริง</Label>
-          <Select
-            id="exp-paidby"
-            value={paidByUserId}
-            onChange={(e) => setPaidByUserId(e.target.value)}
-          >
-            {members.map((m) => (
-              <option key={m.userId} value={m.userId}>
-                {m.displayName}
-              </option>
-            ))}
-          </Select>
+          <Label htmlFor="exp-incurred-at">วัน–เวลาที่จ่าย (ดึงจากสลิปอัตโนมัติ)</Label>
+          <Input
+            id="exp-incurred-at"
+            type="datetime-local"
+            value={incurredAtLocal}
+            onChange={(e) => setIncurredAtLocal(e.target.value)}
+          />
         </div>
-      ) : null}
+
+        {members.length > 0 ? (
+          <div>
+            <Label htmlFor="exp-paidby">ผู้จ่ายเงินจริง</Label>
+            <Select
+              id="exp-paidby"
+              value={paidByUserId}
+              onChange={(e) => setPaidByUserId(e.target.value)}
+            >
+              {members.map((m) => (
+                <option key={m.userId} value={m.userId}>
+                  {m.displayName}
+                </option>
+              ))}
+            </Select>
+          </div>
+        ) : null}
+      </div>
 
       {splitMethod !== "NONE" && members.length > 0 ? (
         <div className="space-y-3 rounded-2xl border border-[#F0E4E8] bg-[#FFF9FA] p-4">

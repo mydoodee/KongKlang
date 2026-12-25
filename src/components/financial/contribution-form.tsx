@@ -41,6 +41,7 @@ export function ContributionForm({
     "BANK_TRANSFER" | "CASH" | "CARD" | "OTHER"
   >("BANK_TRANSFER");
   const [note, setNote] = React.useState("");
+  const [receivedAtLocal, setReceivedAtLocal] = React.useState("");
   const [file, setFile] = React.useState<File | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const [message, setMessage] = React.useState<{
@@ -55,7 +56,10 @@ export function ContributionForm({
     if (parsed.qrVerified || parsed.bankName) {
       setPaymentMethod("BANK_TRANSFER");
     }
-    if (parsed.description && !note.trim()) {
+    if (parsed.occurredAtLocal) {
+      setReceivedAtLocal(parsed.occurredAtLocal);
+    }
+    if (parsed.description) {
       setNote(parsed.description);
     }
   }
@@ -82,6 +86,9 @@ export function ContributionForm({
           type,
           amount,
           paymentMethod,
+          ...(receivedAtLocal
+            ? { receivedAt: new Date(`${receivedAtLocal}:00+07:00`).toISOString() }
+            : {}),
           note,
         }),
       });
@@ -127,6 +134,7 @@ export function ContributionForm({
 
       setAmount("");
       setNote("");
+      setReceivedAtLocal("");
       setFile(null);
       setMessage({
         type: "success",
@@ -250,14 +258,26 @@ export function ContributionForm({
         </div>
       </div>
 
-      <div>
-        <Label htmlFor="contrib-note">หมายเหตุ (ไม่บังคับ)</Label>
-        <Input
-          id="contrib-note"
-          placeholder="เช่น เงินกองกลางรอบแรก หรือชื่อผู้โอน"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <Label htmlFor="contrib-received-at">วัน–เวลาโอน (ดึงจากสลิปอัตโนมัติ)</Label>
+          <Input
+            id="contrib-received-at"
+            type="datetime-local"
+            value={receivedAtLocal}
+            onChange={(e) => setReceivedAtLocal(e.target.value)}
+          />
+        </div>
+
+        <div>
+          <Label htmlFor="contrib-note">หมายเหตุ (ไม่บังคับ)</Label>
+          <Input
+            id="contrib-note"
+            placeholder="เช่น เงินกองกลางรอบแรก หรือชื่อผู้โอน"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </div>
       </div>
 
       <Button
