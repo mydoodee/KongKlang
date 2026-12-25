@@ -21,14 +21,13 @@ export function getDb(): Database {
     globalThis.__kongklangPool ??
     new Pool({
       connectionString: env.DATABASE_URL,
+      max: 10,
+      idleTimeoutMillis: 20_000,
     });
 
   const db = drizzle(pool, { schema });
-
-  if (process.env.NODE_ENV !== "production") {
-    globalThis.__kongklangPool = pool;
-    globalThis.__kongklangDb = db;
-  }
+  globalThis.__kongklangPool = pool;
+  globalThis.__kongklangDb = db;
 
   return db;
 }

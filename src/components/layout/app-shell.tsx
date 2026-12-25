@@ -2,27 +2,50 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { LogOut, X } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { DesktopSidebar } from "@/components/layout/desktop-sidebar";
-import {
-  MobileBottomNav,
-  type NavItemNotice,
-} from "@/components/layout/mobile-bottom-nav";
-import { Alert } from "@/components/ui/alert";
+import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { Button } from "@/components/ui/button";
 import type { PublicUser } from "@/modules/auth/auth.service";
 
 interface AppShellProps {
   user: PublicUser;
+  initialUnreadCount?: number;
   children: React.ReactNode;
 }
 
-export function AppShell({ user, children }: AppShellProps) {
+export function AppShell({
+  user,
+  initialUnreadCount = 0,
+  children,
+}: AppShellProps) {
   const router = useRouter();
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
-  const [notice, setNotice] = React.useState<NavItemNotice | null>(null);
+  const [polledUnread, setPolledUnread] = React.useState<number | null>(null);
   const [loggingOut, setLoggingOut] = React.useState(false);
+  const unreadCount = polledUnread ?? initialUnreadCount;
+
+  // Lightweight live notification check (database remains single source of truth)
+  React.useEffect(() => {
+    const timer = setInterval(async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const res = await fetch("/api/v1/notifications/unread-count");
+        if (res.ok) {
+          const json = (await res.json()) as {
+            data?: { unreadCount?: number };
+          };
+          if (typeof json.data?.unreadCount === "number") {
+            setPolledUnread(json.data.unreadCount);
+          }
+        }
+      } catch {
+        // Ignore transient network hiccups
+      }
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, []);
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -40,15 +63,14 @@ export function AppShell({ user, children }: AppShellProps) {
       <DesktopSidebar
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
-        onComingSoon={(item) => setNotice(item)}
         onLogout={handleLogout}
         loggingOut={loggingOut}
         userDisplayName={user.displayName}
         userEmail={user.email}
+        unreadCount={unreadCount}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Mobile top bar */}
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#F0E4E8] bg-white/95 px-4 backdrop-blur-md lg:hidden pt-safe">
           <BrandLogo />
           <Button
@@ -64,31 +86,11 @@ export function AppShell({ user, children }: AppShellProps) {
         </header>
 
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 pb-28 sm:px-6 lg:px-8 lg:pb-10">
-          {notice ? (
-            <div className="mb-5">
-              <Alert
-                variant="info"
-                title={`${notice.label} (${notice.phase})`}
-                className="relative pr-12"
-              >
-                <p>{notice.description}</p>
-                <button
-                  type="button"
-                  aria-label="ปิดข้อความ"
-                  onClick={() => setNotice(null)}
-                  className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-lg hover:bg-black/5 cursor-pointer"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </Alert>
-            </div>
-          ) : null}
-
           {children}
         </main>
       </div>
 
-      <MobileBottomNav onComingSoon={(item) => setNotice(item)} />
+      <MobileBottomNav unreadCount={unreadCount} />
     </div>
   );
 }

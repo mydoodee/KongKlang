@@ -16,6 +16,8 @@ import {
   attachmentEntityTypeEnum,
   contributionStatusEnum,
   contributionTypeEnum,
+  expenseFundingSourceEnum,
+  expenseSplitMethodEnum,
   expenseStatusEnum,
   paymentMethodEnum,
   storageProviderEnum,
@@ -136,6 +138,13 @@ export const expenses = pgTable(
     recordedByUserId: uuid("recorded_by_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
+    fundingSource: expenseFundingSourceEnum("funding_source")
+      .default("FUND_MONEY")
+      .notNull(),
+    requiredApprovals: integer("required_approvals").default(0).notNull(),
+    splitMethod: expenseSplitMethodEnum("split_method")
+      .default("NONE")
+      .notNull(),
     status: expenseStatusEnum("status").default("POSTED").notNull(),
     postedAt: timestamp("posted_at", { withTimezone: true }),
     voidedAt: timestamp("voided_at", { withTimezone: true }),

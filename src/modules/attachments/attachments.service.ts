@@ -5,6 +5,7 @@ import {
   attachments,
   contributions,
   expenses,
+  settlements,
   transactions,
 } from "@/db/schema";
 import { NotFoundError, ValidationError } from "@/lib/errors";
@@ -19,7 +20,11 @@ import {
 } from "@/modules/memberships/permission.service";
 import { PERMISSIONS } from "@/modules/memberships/rbac.constants";
 
-export type AttachmentEntityType = "CONTRIBUTION" | "EXPENSE" | "TRANSACTION";
+export type AttachmentEntityType =
+  | "CONTRIBUTION"
+  | "EXPENSE"
+  | "TRANSACTION"
+  | "SETTLEMENT";
 
 export interface AttachmentMetadataDTO {
   id: string;
@@ -76,6 +81,24 @@ export class AttachmentsService {
         .limit(1);
       if (!rows[0]) {
         throw new NotFoundError("ไม่พบรายการรายจ่ายที่ต้องการแนบหลักฐาน");
+      }
+      return;
+    }
+
+    if (entityType === "SETTLEMENT") {
+      const rows = await this.db
+        .select({ id: settlements.id })
+        .from(settlements)
+        .where(
+          and(
+            eq(settlements.id, entityId),
+            eq(settlements.fundId, fundId),
+            eq(settlements.organizationId, organizationId)
+          )
+        )
+        .limit(1);
+      if (!rows[0]) {
+        throw new NotFoundError("ไม่พบรายการชำระคืนที่ต้องการแนบหลักฐาน");
       }
       return;
     }

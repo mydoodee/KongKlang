@@ -8,3 +8,4 @@ export * from "./funds";
 export * from "./invitations";
 export * from "./ledger";
 export * from "./financial";
+export * from "./phase3";

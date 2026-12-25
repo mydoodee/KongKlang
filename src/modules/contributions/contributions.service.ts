@@ -25,8 +25,13 @@ import {
 } from "@/modules/memberships/permission.service";
 import {
   PERMISSIONS,
+  ROLE_CODES,
   roleHasPermission,
 } from "@/modules/memberships/rbac.constants";
+import {
+  createNotificationsService,
+  type NotificationsService,
+} from "@/modules/notifications/notifications.service";
 
 export interface ContributionDTO {
   id: string;
@@ -70,7 +75,8 @@ export class ContributionsService {
   constructor(
     private readonly db: Database = getDb(),
     private readonly permissions: PermissionService = createPermissionService(),
-    private readonly audit: AuditService = createAuditService()
+    private readonly audit: AuditService = createAuditService(),
+    private readonly notifications: NotificationsService = createNotificationsService()
   ) {}
 
   async listContributions(
@@ -331,6 +337,17 @@ export class ContributionsService {
       newValues: { amount: input.amount, type: input.type, status: "SUBMITTED" },
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
+    });
+
+    await this.notifications.notifyFundRoles({
+      organizationId: access.organizationId,
+      fundId,
+      roleCodes: [ROLE_CODES.FUND_OWNER, ROLE_CODES.FUND_MANAGER],
+      excludeUserId: actorUserId,
+      type: "CONTRIBUTION_SUBMITTED",
+      title: "มีรายการแจ้งโอนเงินรอตรวจสอบ",
+      body: `สมาชิกส่งคำขอแจ้งโอนจำนวน ${input.amount} ${fund.currency}`,
+      linkUrl: `/funds/${fundId}/transactions`,
     });
 
     return {

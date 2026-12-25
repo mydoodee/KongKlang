@@ -1,7 +1,8 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb, type Database } from "@/db";
 import {
   expenseCategories,
+  expenseShares,
   expenses,
   fundPolicies,
   funds,
@@ -14,7 +15,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "@/lib/errors";
-import { toMinorUnits } from "@/lib/money";
+import { computeRequiredApprovals } from "@/modules/approvals/approval-policy";
 import {
   createAuditService,
   type AuditService,
@@ -31,7 +32,18 @@ import {
   createPermissionService,
   type PermissionService,
 } from "@/modules/memberships/permission.service";
-import { PERMISSIONS } from "@/modules/memberships/rbac.constants";
+import {
+  PERMISSIONS,
+  ROLE_CODES,
+} from "@/modules/memberships/rbac.constants";
+import {
+  createNotificationsService,
+  type NotificationsService,
+} from "@/modules/notifications/notifications.service";
+import {
+  calculateExpenseShares,
+  type ComputedExpenseShare,
+} from "@/modules/settlements/split-calculator";
 
 export interface ExpenseCategoryDTO {
   id: string;
@@ -55,6 +67,9 @@ export interface ExpenseDTO {
   paidByUserId: string;
   paidByName: string;
   paymentMethod: "CASH" | "BANK_TRANSFER" | "CARD" | "OTHER";
+  fundingSource: "FUND_MONEY" | "OUT_OF_POCKET";
+  requiredApprovals: number;
+  splitMethod: "NONE" | "EQUAL" | "PERCENTAGE" | "CUSTOM";
   status:
     | "DRAFT"
     | "SUBMITTED"
@@ -108,7 +123,8 @@ export class ExpensesService {
   constructor(
     private readonly db: Database = getDb(),
     private readonly permissions: PermissionService = createPermissionService(),
-    private readonly audit: AuditService = createAuditService()
+    private readonly audit: AuditService = createAuditService(),
+    private readonly notifications: NotificationsService = createNotificationsService()
   ) {}
 
   async listCategories(
@@ -250,6 +266,9 @@ export class ExpensesService {
       paidByUserId: r.expense.paidByUserId,
       paidByName: r.paidByName,
       paymentMethod: r.expense.paymentMethod,
+      fundingSource: r.expense.fundingSource,
+      requiredApprovals: r.expense.requiredApprovals,
+      splitMethod: r.expense.splitMethod,
       status: r.expense.status,
       postedAt: r.expense.postedAt ? r.expense.postedAt.toISOString() : null,
       voidedAt: r.expense.voidedAt ? r.expense.voidedAt.toISOString() : null,
@@ -265,19 +284,34 @@ export class ExpensesService {
     meta: { ipAddress?: string; userAgent?: string } = {}
   ): Promise<{
     id: string;
-    status: "POSTED" | "PENDING_APPROVAL";
+    status: "POSTED" | "APPROVED" | "PENDING_APPROVAL";
+    requiredApprovals: number;
     transactionId: string | null;
     referenceNumber: string | null;
   }> {
-    const access = await this.permissions.assertFundPermission(
-      actorUserId,
-      fundId,
-      PERMISSIONS.EXPENSE_RECORD
-    );
+    // Members can record OUT_OF_POCKET shared expenses; FUND_MONEY requires EXPENSE_RECORD
+    const access =
+      input.fundingSource === "OUT_OF_POCKET"
+        ? await this.permissions.assertFundPermission(
+            actorUserId,
+            fundId,
+            PERMISSIONS.FUND_VIEW
+          )
+        : await this.permissions.assertFundPermission(
+            actorUserId,
+            fundId,
+            PERMISSIONS.EXPENSE_RECORD
+          );
 
     const [fundRows, policyRows, categoryRows] = await Promise.all([
       this.db
-        .select({ id: funds.id, status: funds.status, currency: funds.currency })
+        .select({
+          id: funds.id,
+          name: funds.name,
+          status: funds.status,
+          mode: funds.mode,
+          currency: funds.currency,
+        })
         .from(funds)
         .where(
           and(
@@ -320,32 +354,52 @@ export class ExpensesService {
     }
 
     const paidByUserId = input.paidByUserId ?? actorUserId;
-    if (paidByUserId !== actorUserId) {
-      const memberCheck = await this.db
-        .select({ id: organizationMembers.id })
-        .from(organizationMembers)
-        .where(
-          and(
-            eq(organizationMembers.organizationId, access.organizationId),
-            eq(organizationMembers.userId, paidByUserId),
-            eq(organizationMembers.status, "ACTIVE")
-          )
-        )
-        .limit(1);
-      if (!memberCheck[0]) {
-        throw new ForbiddenError("ผู้จ่ายเงินต้องเป็นสมาชิกในกลุ่มหรือองค์กรเดียวกัน");
+    const usersToVerify = new Set<string>([paidByUserId]);
+
+    let computedShares: ComputedExpenseShare[] = [];
+    if (input.splitMethod !== "NONE") {
+      computedShares = calculateExpenseShares(
+        input.amount,
+        input.splitMethod,
+        input.shares
+      );
+      for (const s of computedShares) {
+        usersToVerify.add(s.userId);
       }
+    } else if (input.fundingSource === "OUT_OF_POCKET") {
+      throw new ValidationError(
+        "รายจ่ายที่สมาชิกสำรองจ่ายต้องเลือกรูปแบบการหารและผู้ร่วมหารอย่างน้อย 1 คน"
+      );
     }
 
-    const policy = policyRows[0];
-    const amountMinor = toMinorUnits(input.amount);
-    const managerLimitMinor = toMinorUnits(
-      policy?.managerApprovalLimit ?? "1000.00"
-    );
+    const verifiedOrgMembers = await this.db
+      .select({ userId: organizationMembers.userId })
+      .from(organizationMembers)
+      .where(
+        and(
+          eq(organizationMembers.organizationId, access.organizationId),
+          eq(organizationMembers.status, "ACTIVE"),
+          inArray(organizationMembers.userId, [...usersToVerify])
+        )
+      );
 
-    const requiresApproval =
-      policy?.approvalMode === "ALL" ||
-      (policy?.approvalMode === "THRESHOLD" && amountMinor > managerLimitMinor);
+    if (verifiedOrgMembers.length < usersToVerify.size) {
+      throw new ForbiddenError(
+        "ผู้จ่ายและผู้ร่วมหารทุกคนต้องเป็นสมาชิกในกลุ่มหรือองค์กรเดียวกัน"
+      );
+    }
+
+    const policy = policyRows[0] ?? {
+      approvalMode: "THRESHOLD" as const,
+      requireSeparationOfDuties: true,
+      managerApprovalLimit: "1000.00",
+      singleApproverLimit: "5000.00",
+    };
+
+    const requiredApprovals =
+      input.fundingSource === "OUT_OF_POCKET" && fund.mode === "SHARED_EXPENSE"
+        ? 0
+        : computeRequiredApprovals(input.amount, policy);
 
     const incurredAt = input.incurredAt
       ? new Date(input.incurredAt)
@@ -354,27 +408,49 @@ export class ExpensesService {
       ? `[${category.name}] ${input.description} (${input.vendorName})`
       : `[${category.name}] ${input.description}`;
 
-    if (requiresApproval) {
-      const inserted = await this.db
-        .insert(expenses)
-        .values({
-          organizationId: access.organizationId,
-          fundId,
-          transactionId: null,
-          categoryId: category.id,
-          amount: input.amount,
-          currency: fund.currency,
-          incurredAt,
-          description: input.description,
-          vendorName: input.vendorName ?? null,
-          paidByUserId,
-          paymentMethod: input.paymentMethod,
-          recordedByUserId: actorUserId,
-          status: "PENDING_APPROVAL",
-        })
-        .returning({ id: expenses.id });
+    if (requiredApprovals > 0) {
+      const expenseId = await this.db.transaction(async (tx) => {
+        const inserted = await tx
+          .insert(expenses)
+          .values({
+            organizationId: access.organizationId,
+            fundId,
+            transactionId: null,
+            categoryId: category.id,
+            amount: input.amount,
+            currency: fund.currency,
+            incurredAt,
+            description: input.description,
+            vendorName: input.vendorName ?? null,
+            paidByUserId,
+            paymentMethod: input.paymentMethod,
+            recordedByUserId: actorUserId,
+            fundingSource: input.fundingSource,
+            requiredApprovals,
+            splitMethod: input.splitMethod,
+            status: "PENDING_APPROVAL",
+          })
+          .returning({ id: expenses.id });
 
-      const expenseId = inserted[0]!.id;
+        const id = inserted[0]!.id;
+
+        if (computedShares.length > 0) {
+          await tx.insert(expenseShares).values(
+            computedShares.map((s) => ({
+              organizationId: access.organizationId,
+              fundId,
+              expenseId: id,
+              userId: s.userId,
+              splitMethod: s.splitMethod,
+              weightOrPercent: s.weightOrPercent,
+              shareAmount: s.shareAmount,
+              currency: fund.currency,
+            }))
+          );
+        }
+
+        return id;
+      });
 
       await this.audit.record({
         actorUserId,
@@ -383,54 +459,84 @@ export class ExpensesService {
         action: "EXPENSE_PENDING_APPROVAL",
         entityType: "expense",
         entityId: expenseId,
-        newValues: { amount: input.amount, category: category.name },
+        newValues: {
+          amount: input.amount,
+          category: category.name,
+          requiredApprovals,
+          fundingSource: input.fundingSource,
+        },
         ipAddress: meta.ipAddress,
         userAgent: meta.userAgent,
+      });
+
+      await this.notifications.notifyFundRoles({
+        organizationId: access.organizationId,
+        fundId,
+        roleCodes: [ROLE_CODES.FUND_OWNER, ROLE_CODES.APPROVER],
+        excludeUserId: actorUserId,
+        type: "APPROVAL_REQUESTED",
+        title: `คำขออนุมัติรายจ่ายใหม่ใน "${fund.name}"`,
+        body: `"${input.description}" จำนวน ${input.amount} ${fund.currency} (ต้องอนุมัติ ${requiredApprovals} คน)`,
+        linkUrl: `/funds/${fundId}/approvals`,
       });
 
       return {
         id: expenseId,
         status: "PENDING_APPROVAL",
+        requiredApprovals,
         transactionId: null,
         referenceNumber: null,
       };
     }
 
+    // Immediate post (FUND_MONEY -> Double-entry Ledger; OUT_OF_POCKET -> APPROVED for Settlement)
     const created = await this.db.transaction(async (tx) => {
-      const posted = await postTransactionWithJournalInTx(tx, {
-        organizationId: access.organizationId,
-        fundId,
-        type: "EXPENSE",
-        amount: input.amount,
-        currency: fund.currency,
-        description: ledgerDesc,
-        occurredAt: incurredAt,
-        actorUserId,
-        lines: [
-          {
-            accountCode: "5000",
-            debit: input.amount,
-            credit: "0.00",
-            currency: fund.currency,
-            memo: ledgerDesc,
-          },
-          {
-            accountCode: "1000",
-            debit: "0.00",
-            credit: input.amount,
-            currency: fund.currency,
-            memo: ledgerDesc,
-          },
-        ],
-      });
-
       const now = new Date();
+      let transactionId: string | null = null;
+      let referenceNumber: string | null = null;
+
+      if (input.fundingSource === "FUND_MONEY") {
+        const posted = await postTransactionWithJournalInTx(tx, {
+          organizationId: access.organizationId,
+          fundId,
+          type: "EXPENSE",
+          amount: input.amount,
+          currency: fund.currency,
+          description: ledgerDesc,
+          occurredAt: incurredAt,
+          actorUserId,
+          lines: [
+            {
+              accountCode: "5000",
+              debit: input.amount,
+              credit: "0.00",
+              currency: fund.currency,
+              memo: ledgerDesc,
+            },
+            {
+              accountCode: "1000",
+              debit: "0.00",
+              credit: input.amount,
+              currency: fund.currency,
+              memo: ledgerDesc,
+            },
+          ],
+        });
+        transactionId = posted.transactionId;
+        referenceNumber = posted.referenceNumber;
+      }
+
+      const finalStatus =
+        input.fundingSource === "FUND_MONEY"
+          ? ("POSTED" as const)
+          : ("APPROVED" as const);
+
       const inserted = await tx
         .insert(expenses)
         .values({
           organizationId: access.organizationId,
           fundId,
-          transactionId: posted.transactionId,
+          transactionId,
           categoryId: category.id,
           amount: input.amount,
           currency: fund.currency,
@@ -440,16 +546,37 @@ export class ExpensesService {
           paidByUserId,
           paymentMethod: input.paymentMethod,
           recordedByUserId: actorUserId,
-          status: "POSTED",
+          fundingSource: input.fundingSource,
+          requiredApprovals: 0,
+          splitMethod: input.splitMethod,
+          status: finalStatus,
           postedAt: now,
         })
         .returning({ id: expenses.id });
 
+      const expenseId = inserted[0]!.id;
+
+      if (computedShares.length > 0) {
+        await tx.insert(expenseShares).values(
+          computedShares.map((s) => ({
+            organizationId: access.organizationId,
+            fundId,
+            expenseId,
+            userId: s.userId,
+            splitMethod: s.splitMethod,
+            weightOrPercent: s.weightOrPercent,
+            shareAmount: s.shareAmount,
+            currency: fund.currency,
+          }))
+        );
+      }
+
       return {
-        id: inserted[0]!.id,
-        status: "POSTED" as const,
-        transactionId: posted.transactionId,
-        referenceNumber: posted.referenceNumber,
+        id: expenseId,
+        status: finalStatus,
+        requiredApprovals: 0,
+        transactionId,
+        referenceNumber,
       };
     });
 
@@ -457,17 +584,29 @@ export class ExpensesService {
       actorUserId,
       organizationId: access.organizationId,
       fundId,
-      action: "EXPENSE_POSTED",
+      action:
+        created.status === "POSTED"
+          ? "EXPENSE_POSTED"
+          : "SHARED_EXPENSE_RECORDED",
       entityType: "expense",
       entityId: created.id,
       newValues: {
         amount: input.amount,
         category: category.name,
+        fundingSource: input.fundingSource,
+        splitMethod: input.splitMethod,
         referenceNumber: created.referenceNumber,
       },
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
     });
+
+    if (created.status === "POSTED") {
+      await this.notifications.checkAndNotifyLowBalance(
+        access.organizationId,
+        fundId
+      );
+    }
 
     return created;
   }

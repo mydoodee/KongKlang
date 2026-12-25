@@ -60,8 +60,10 @@ export default async function FundOverviewPage({
   const navItems = [
     { href: `/funds/${fundId}/overview`, label: "ภาพรวม" },
     { href: `/funds/${fundId}/transactions`, label: "รายการเงิน" },
+    { href: `/funds/${fundId}/approvals`, label: "อนุมัติ" },
+    { href: `/funds/${fundId}/settlements`, label: "หารยอด" },
     { href: `/funds/${fundId}/members`, label: "สมาชิก" },
-    { href: `/funds/${fundId}/settings`, label: "ตั้งค่าและนโยบาย" },
+    { href: `/funds/${fundId}/settings`, label: "ตั้งค่า" },
   ];
 
   return (

@@ -9,7 +9,7 @@ import {
 import { requireApiUser } from "@/modules/auth/auth.guard";
 
 const entitySchema = z.object({
-  entityType: z.enum(["CONTRIBUTION", "EXPENSE", "TRANSACTION"]),
+  entityType: z.enum(["CONTRIBUTION", "EXPENSE", "TRANSACTION", "SETTLEMENT"]),
   entityId: z.string().uuid("รหัสรายการอ้างอิงไม่ถูกต้อง"),
 });
 

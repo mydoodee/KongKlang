@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { getDb, type Database } from "@/db";
 import {
   departments,
@@ -117,43 +117,55 @@ export class OrganizationsService {
       return [];
     }
 
-    const summaries = await Promise.all(
-      rows.map(async (row) => {
-        const [memberCountRows, fundCountRows] = await Promise.all([
-          this.db
-            .select({ total: count() })
-            .from(organizationMembers)
-            .where(
-              and(
-                eq(organizationMembers.organizationId, row.id),
-                eq(organizationMembers.status, "ACTIVE")
-              )
-            ),
-          this.db
-            .select({ total: count() })
-            .from(funds)
-            .where(eq(funds.organizationId, row.id)),
-        ]);
+    const orgIds = rows.map((r) => r.id);
+    const [memberCounts, fundCounts] = await Promise.all([
+      this.db
+        .select({
+          organizationId: organizationMembers.organizationId,
+          total: count(),
+        })
+        .from(organizationMembers)
+        .where(
+          and(
+            inArray(organizationMembers.organizationId, orgIds),
+            eq(organizationMembers.status, "ACTIVE")
+          )
+        )
+        .groupBy(organizationMembers.organizationId),
+      this.db
+        .select({
+          organizationId: funds.organizationId,
+          total: count(),
+        })
+        .from(funds)
+        .where(inArray(funds.organizationId, orgIds))
+        .groupBy(funds.organizationId),
+    ]);
 
-        const roleCode = row.roleCode as RoleCode;
-        return {
-          id: row.id,
-          name: row.name,
-          slug: row.slug,
-          type: row.type,
-          description: row.description,
-          imageUrl: row.imageUrl,
-          status: row.status,
-          myRoleCode: roleCode,
-          myRoleLabel: getRoleThaiLabel(roleCode),
-          memberCount: Number(memberCountRows[0]?.total ?? 0),
-          fundCount: Number(fundCountRows[0]?.total ?? 0),
-          createdAt: row.createdAt.toISOString(),
-        };
-      })
+    const memberCountByOrg = new Map(
+      memberCounts.map((r) => [r.organizationId, Number(r.total)])
+    );
+    const fundCountByOrg = new Map(
+      fundCounts.map((r) => [r.organizationId, Number(r.total)])
     );
 
-    return summaries;
+    return rows.map((row) => {
+      const roleCode = row.roleCode as RoleCode;
+      return {
+        id: row.id,
+        name: row.name,
+        slug: row.slug,
+        type: row.type,
+        description: row.description,
+        imageUrl: row.imageUrl,
+        status: row.status,
+        myRoleCode: roleCode,
+        myRoleLabel: getRoleThaiLabel(roleCode),
+        memberCount: memberCountByOrg.get(row.id) ?? 0,
+        fundCount: fundCountByOrg.get(row.id) ?? 0,
+        createdAt: row.createdAt.toISOString(),
+      };
+    });
   }
 
   async getOrganizationDetail(

@@ -129,9 +129,49 @@ export const attachmentEntityTypeEnum = pgEnum("attachment_entity_type", [
   "CONTRIBUTION",
   "EXPENSE",
   "TRANSACTION",
+  "SETTLEMENT",
 ]);
 
 export const storageProviderEnum = pgEnum("storage_provider", [
   "VERCEL_BLOB",
   "POSTGRES_PRIVATE",
+]);
+
+// Phase 3 — Shared Expense, Approval & Notifications enums
+export const expenseFundingSourceEnum = pgEnum("expense_funding_source", [
+  "FUND_MONEY",
+  "OUT_OF_POCKET",
+]);
+
+export const expenseSplitMethodEnum = pgEnum("expense_split_method", [
+  "NONE",
+  "EQUAL",
+  "PERCENTAGE",
+  "CUSTOM",
+]);
+
+export const approvalDecisionEnum = pgEnum("approval_decision", [
+  "APPROVED",
+  "REJECTED",
+]);
+
+export const settlementStatusEnum = pgEnum("settlement_status", [
+  "PENDING",
+  "CONFIRMED",
+  "REJECTED",
+]);
+
+export const notificationTypeEnum = pgEnum("notification_type", [
+  "CONTRIBUTION_SUBMITTED",
+  "CONTRIBUTION_CONFIRMED",
+  "CONTRIBUTION_REJECTED",
+  "EXPENSE_POSTED",
+  "APPROVAL_REQUESTED",
+  "APPROVAL_APPROVED",
+  "APPROVAL_REJECTED",
+  "SETTLEMENT_SUBMITTED",
+  "SETTLEMENT_CONFIRMED",
+  "SETTLEMENT_REJECTED",
+  "LOW_BALANCE_ALERT",
+  "INVITATION_ACCEPTED",
 ]);

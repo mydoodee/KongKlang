@@ -112,6 +112,7 @@ export interface FundDetailDTO extends FundSummaryDTO {
     canManageMembers: boolean;
     canRecordContribution: boolean;
     canRecordExpense: boolean;
+    canApprove: boolean;
   };
 }
 
@@ -210,58 +211,67 @@ export class FundsService {
     });
 
     const visibleFundIds = visibleRows.map((r) => r.fund.id);
-    const balancesMap = await this.ledger.getFundBalancesMap(visibleFundIds);
+    if (visibleFundIds.length === 0) {
+      return [];
+    }
 
-    const summaries = await Promise.all(
-      visibleRows.map(async (row) => {
-        const countRows = await this.db
-          .select({ total: count() })
-          .from(fundMembers)
-          .where(
-            and(
-              eq(fundMembers.fundId, row.fund.id),
-              eq(fundMembers.status, "ACTIVE")
-            )
-          );
+    const [balancesMap, memberCountRows] = await Promise.all([
+      this.ledger.getFundBalancesMap(visibleFundIds),
+      this.db
+        .select({
+          fundId: fundMembers.fundId,
+          total: count(),
+        })
+        .from(fundMembers)
+        .where(
+          and(
+            inArray(fundMembers.fundId, visibleFundIds),
+            eq(fundMembers.status, "ACTIVE")
+          )
+        )
+        .groupBy(fundMembers.fundId),
+    ]);
 
-        const effectiveRole =
-          fundRoleByFundId.get(row.fund.id) ??
-          orgRoleByOrgId.get(row.fund.organizationId) ??
-          ROLE_CODES.VIEWER;
-
-        const bal = balancesMap.get(row.fund.id);
-
-        return {
-          id: row.fund.id,
-          organizationId: row.fund.organizationId,
-          organizationName: row.organizationName,
-          departmentId: row.fund.departmentId,
-          departmentName: row.departmentName,
-          code: row.fund.code,
-          name: row.fund.name,
-          description: row.fund.description,
-          type: row.fund.type,
-          mode: row.fund.mode,
-          currency: row.fund.currency,
-          initialAmount: row.fund.initialAmount,
-          targetAmount: row.fund.targetAmount,
-          confirmedBalance: bal?.confirmedBalance ?? "0.00",
-          totalConfirmedIn: bal?.totalConfirmedIn ?? "0.00",
-          totalConfirmedOut: bal?.totalConfirmedOut ?? "0.00",
-          pendingContributionCount: bal?.pendingContributionCount ?? 0,
-          pendingExpenseCount: bal?.pendingExpenseCount ?? 0,
-          startDate: row.fund.startDate,
-          endDate: row.fund.endDate,
-          status: row.fund.status,
-          myRoleCode: effectiveRole,
-          myRoleLabel: getRoleThaiLabel(effectiveRole),
-          memberCount: Number(countRows[0]?.total ?? 0),
-          createdAt: row.fund.createdAt.toISOString(),
-        };
-      })
+    const memberCountByFund = new Map(
+      memberCountRows.map((r) => [r.fundId, Number(r.total)])
     );
 
-    return summaries;
+    return visibleRows.map((row) => {
+      const effectiveRole =
+        fundRoleByFundId.get(row.fund.id) ??
+        orgRoleByOrgId.get(row.fund.organizationId) ??
+        ROLE_CODES.VIEWER;
+
+      const bal = balancesMap.get(row.fund.id);
+
+      return {
+        id: row.fund.id,
+        organizationId: row.fund.organizationId,
+        organizationName: row.organizationName,
+        departmentId: row.fund.departmentId,
+        departmentName: row.departmentName,
+        code: row.fund.code,
+        name: row.fund.name,
+        description: row.fund.description,
+        type: row.fund.type,
+        mode: row.fund.mode,
+        currency: row.fund.currency,
+        initialAmount: row.fund.initialAmount,
+        targetAmount: row.fund.targetAmount,
+        confirmedBalance: bal?.confirmedBalance ?? "0.00",
+        totalConfirmedIn: bal?.totalConfirmedIn ?? "0.00",
+        totalConfirmedOut: bal?.totalConfirmedOut ?? "0.00",
+        pendingContributionCount: bal?.pendingContributionCount ?? 0,
+        pendingExpenseCount: bal?.pendingExpenseCount ?? 0,
+        startDate: row.fund.startDate,
+        endDate: row.fund.endDate,
+        status: row.fund.status,
+        myRoleCode: effectiveRole,
+        myRoleLabel: getRoleThaiLabel(effectiveRole),
+        memberCount: memberCountByFund.get(row.fund.id) ?? 0,
+        createdAt: row.fund.createdAt.toISOString(),
+      };
+    });
   }
 
   async getFundDetail(
@@ -402,6 +412,7 @@ export class FundsService {
         canManageMembers: hasPerm(PERMISSIONS.FUND_MEMBER_MANAGE),
         canRecordContribution: hasPerm(PERMISSIONS.CONTRIBUTION_RECORD),
         canRecordExpense: hasPerm(PERMISSIONS.EXPENSE_RECORD),
+        canApprove: hasPerm(PERMISSIONS.APPROVAL_DECIDE),
       },
     };
   }

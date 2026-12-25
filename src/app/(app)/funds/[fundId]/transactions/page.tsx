@@ -68,8 +68,10 @@ export default async function FundTransactionsPage({
   const navItems = [
     { href: `/funds/${fundId}/overview`, label: "ภาพรวม" },
     { href: `/funds/${fundId}/transactions`, label: "รายการเงิน" },
+    { href: `/funds/${fundId}/approvals`, label: "อนุมัติ" },
+    { href: `/funds/${fundId}/settlements`, label: "หารยอด" },
     { href: `/funds/${fundId}/members`, label: "สมาชิก" },
-    { href: `/funds/${fundId}/settings`, label: "ตั้งค่าและนโยบาย" },
+    { href: `/funds/${fundId}/settings`, label: "ตั้งค่า" },
   ];
 
   return (
@@ -188,45 +190,39 @@ export default async function FundTransactionsPage({
             </CardContent>
           </Card>
 
-          {fund.permissions.canRecordExpense ? (
-            <Card
-              className={
-                preferredAction === "out"
-                  ? "ring-2 ring-[#C65C64]/25"
-                  : undefined
-              }
-            >
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base text-[#C65C64]">
-                  <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
-                  บันทึกรายจ่ายกองกลาง
-                </CardTitle>
-                <CardDescription>
-                  ลงบัญชีคู่ (Debit ค่าใช้จ่าย / Credit เงินสด) และแนบใบเสร็จแบบ Private
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ExpenseForm
-                  fundId={fund.id}
-                  categories={categories}
-                  members={fund.members}
-                  currentUserId={user.id}
-                />
-              </CardContent>
-            </Card>
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">บันทึกรายจ่าย</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Alert variant="info">
-                  บทบาทของคุณ ({fund.myRoleLabel}) สามารถดูรายการและส่งแจ้งโอนเงินได้
-                  เฉพาะเจ้าของหรือผู้จัดการกองทุนเท่านั้นที่บันทึกรายจ่ายกองกลางได้
-                </Alert>
-              </CardContent>
-            </Card>
-          )}
+          <Card
+            className={
+              preferredAction === "out"
+                ? "ring-2 ring-[#C65C64]/25"
+                : undefined
+            }
+          >
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base text-[#C65C64]">
+                <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
+                {fund.permissions.canRecordExpense
+                  ? "บันทึกรายจ่าย / หารค่าใช้จ่าย"
+                  : "บันทึกรายจ่ายสำรองจ่าย (หารร่วม)"}
+              </CardTitle>
+              <CardDescription>
+                {fund.permissions.canRecordExpense
+                  ? "เลือกจ่ายจากกองกลางหรือสมาชิกสำรองจ่าย และกำหนดการหารค่าใช้จ่ายได้"
+                  : "บันทึกค่าใช้จ่ายที่คุณสำรองจ่ายเองเพื่อให้ระบบคำนวณส่วนแบ่งและยอดคืน"}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ExpenseForm
+                fundId={fund.id}
+                categories={categories}
+                members={fund.members}
+                currentUserId={user.id}
+                canRecordFundMoney={fund.permissions.canRecordExpense}
+                defaultFundingSource={
+                  fund.mode === "SHARED_EXPENSE" ? "OUT_OF_POCKET" : "FUND_MONEY"
+                }
+              />
+            </CardContent>
+          </Card>
         </div>
       ) : (
         <Alert variant="warning">

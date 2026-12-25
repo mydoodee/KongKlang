@@ -2,6 +2,16 @@
 
 All notable changes to **KongKlang (กองกลาง)** will be documented in this file.
 
+## [0.4.0] — Phase 3 (Shared Expense & Approval)
+
+### Added
+- Database migration `0003_phase3_shared_expense_approval.sql` adding 4 tables (`approvals`, `expense_shares`, `settlements`, `notifications`), extending `expenses` with `funding_source`, `required_approvals`, and `split_method`, and adding `SETTLEMENT` to `attachment_entity_type`.
+- Implemented deterministic exact-satang Split & Greedy Netting Settlement Engine (`src/modules/settlements/split-calculator.ts`) supporting Equal, Percentage, Custom, and Selected-participant splits with guaranteed sum equality.
+- Implemented Multi-Step Approval Workflow (`src/modules/approvals/approvals.service.ts`) supporting 1–2 approver steps per `fund_policies` thresholds, strict Separation of Duties, duplicate-approval prevention, and atomic Double-entry Ledger posting on final approval.
+- Implemented Member-to-Member Settlement workflow (`src/modules/settlements/settlements.service.ts`) strictly separated from fund pool revenue, with private receipt attachment support and recipient/manager confirmation.
+- Implemented Notification Center (`/notifications`), live unread badge in Mobile Bottom Nav & Desktop Sidebar, low-balance alerts, and Dashboard pending approvals card.
+- Added unit tests for split rounding, netting, and approval thresholds plus Phase 3 Playwright Mobile/Desktop E2E tests.
+
 ## [0.3.0] — Phase 2 (Financial Core)
 
 ### Added

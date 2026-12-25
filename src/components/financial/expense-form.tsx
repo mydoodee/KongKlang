@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Paperclip } from "lucide-react";
+import { ArrowUpRight, Paperclip, Split } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,8 @@ interface ExpenseFormProps {
   categories: ExpenseCategoryDTO[];
   members: FundMemberDTO[];
   currentUserId: string;
+  canRecordFundMoney?: boolean;
+  defaultFundingSource?: "FUND_MONEY" | "OUT_OF_POCKET";
   onSuccess?: () => void;
 }
 
@@ -24,9 +26,24 @@ export function ExpenseForm({
   categories,
   members,
   currentUserId,
+  canRecordFundMoney = true,
+  defaultFundingSource = "FUND_MONEY",
   onSuccess,
 }: ExpenseFormProps) {
   const router = useRouter();
+  const [fundingSource, setFundingSource] = React.useState<
+    "FUND_MONEY" | "OUT_OF_POCKET"
+  >(canRecordFundMoney ? defaultFundingSource : "OUT_OF_POCKET");
+  const [splitMethod, setSplitMethod] = React.useState<
+    "NONE" | "EQUAL" | "PERCENTAGE" | "CUSTOM"
+  >(canRecordFundMoney && defaultFundingSource === "FUND_MONEY" ? "NONE" : "EQUAL");
+  const [selectedParticipantIds, setSelectedParticipantIds] = React.useState<
+    string[]
+  >(() => members.map((m) => m.userId));
+  const [perMemberValues, setPerMemberValues] = React.useState<
+    Record<string, string>
+  >({});
+
   const [categoryId, setCategoryId] = React.useState(categories[0]?.id ?? "");
   const [amount, setAmount] = React.useState("");
   const [description, setDescription] = React.useState("");
@@ -42,6 +59,19 @@ export function ExpenseForm({
     text: string;
   } | null>(null);
 
+  function toggleParticipant(uid: string) {
+    setSelectedParticipantIds((prev) =>
+      prev.includes(uid) ? prev.filter((id) => id !== uid) : [...prev, uid]
+    );
+  }
+
+  function handleFundingSourceChange(next: "FUND_MONEY" | "OUT_OF_POCKET") {
+    setFundingSource(next);
+    if (next === "OUT_OF_POCKET" && splitMethod === "NONE") {
+      setSplitMethod("EQUAL");
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
@@ -50,6 +80,19 @@ export function ExpenseForm({
       typeof crypto !== "undefined" && "randomUUID" in crypto
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random()}`;
+
+    const shares =
+      splitMethod === "NONE"
+        ? []
+        : selectedParticipantIds.map((uid) => ({
+            userId: uid,
+            ...(splitMethod === "PERCENTAGE"
+              ? { percent: perMemberValues[uid] ?? "" }
+              : {}),
+            ...(splitMethod === "CUSTOM"
+              ? { customAmount: perMemberValues[uid] ?? "" }
+              : {}),
+          }));
 
     try {
       const res = await fetch(`/api/v1/funds/${fundId}/expenses`, {
@@ -65,13 +108,17 @@ export function ExpenseForm({
           vendorName,
           paidByUserId,
           paymentMethod,
+          fundingSource,
+          splitMethod,
+          shares,
         }),
       });
       const json = (await res.json()) as {
         data?: {
           expense: {
             id: string;
-            status: "POSTED" | "PENDING_APPROVAL";
+            status: "POSTED" | "APPROVED" | "PENDING_APPROVAL";
+            requiredApprovals: number;
             referenceNumber: string | null;
           };
         };
@@ -116,7 +163,9 @@ export function ExpenseForm({
         text:
           json.data.expense.status === "POSTED"
             ? `บันทึกรายจ่ายและลงสมุดบัญชีเรียบร้อย (${json.data.expense.referenceNumber ?? ""})`
-            : "บันทึกรายจ่ายในสถานะรออนุมัติเรียบร้อย (ยังไม่หักยอดคงเหลือยืนยันตามนโยบายกองทุน)",
+            : json.data.expense.status === "APPROVED"
+              ? "บันทึกรายจ่ายหารร่วมและคำนวณส่วนแบ่งเรียบร้อยแล้ว (ดูยอดสรุปได้ที่แท็บหารยอด)"
+              : `ส่งคำขออนุมัติรายจ่ายเรียบร้อย (ต้องอนุมัติ ${json.data.expense.requiredApprovals} คน ยังไม่หักยอดยืนยัน)`,
       });
       router.refresh();
       onSuccess?.();
@@ -133,7 +182,49 @@ export function ExpenseForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <Label htmlFor="exp-amount">จำนวนเงิน (บาท)</Label>
+          <Label htmlFor="exp-source">แหล่งเงินที่ใช้จ่าย</Label>
+          <Select
+            id="exp-source"
+            value={fundingSource}
+            onChange={(e) =>
+              handleFundingSourceChange(
+                e.target.value as "FUND_MONEY" | "OUT_OF_POCKET"
+              )
+            }
+          >
+            {canRecordFundMoney ? (
+              <option value="FUND_MONEY">จ่ายจากเงินกองกลาง</option>
+            ) : null}
+            <option value="OUT_OF_POCKET">
+              สมาชิกสำรองจ่าย (หารค่าใช้จ่าย)
+            </option>
+          </Select>
+        </div>
+
+        <div>
+          <Label htmlFor="exp-split">การหารค่าใช้จ่าย</Label>
+          <Select
+            id="exp-split"
+            value={splitMethod}
+            onChange={(e) =>
+              setSplitMethod(
+                e.target.value as "NONE" | "EQUAL" | "PERCENTAGE" | "CUSTOM"
+              )
+            }
+          >
+            {fundingSource === "FUND_MONEY" ? (
+              <option value="NONE">ไม่หารรายคน (ใช้กองกลางรวม)</option>
+            ) : null}
+            <option value="EQUAL">หารเท่ากันตามผู้เข้าร่วม</option>
+            <option value="PERCENTAGE">หารตามสัดส่วน (%)</option>
+            <option value="CUSTOM">กำหนดจำนวนเงินแต่ละคน</option>
+          </Select>
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <Label htmlFor="exp-amount">จำนวนเงินรวม (บาท)</Label>
           <Input
             id="exp-amount"
             type="number"
@@ -222,6 +313,54 @@ export function ExpenseForm({
         </div>
       ) : null}
 
+      {splitMethod !== "NONE" && members.length > 0 ? (
+        <div className="space-y-3 rounded-2xl border border-[#F0E4E8] bg-[#FFF9FA] p-4">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-[#382D32]">
+            <Split className="h-4 w-4 text-[#D96C91]" aria-hidden="true" />
+            เลือกผู้ร่วมหาร ({selectedParticipantIds.length} คน)
+          </p>
+          <div className="space-y-2">
+            {members.map((m) => {
+              const checked = selectedParticipantIds.includes(m.userId);
+              return (
+                <div
+                  key={m.userId}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F0E4E8] bg-white px-3 py-2"
+                >
+                  <label className="flex min-h-9 cursor-pointer items-center gap-2.5 text-sm text-[#382D32]">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleParticipant(m.userId)}
+                      className="h-4 w-4 accent-[#D96C91]"
+                    />
+                    <span>{m.displayName}</span>
+                  </label>
+                  {checked && splitMethod !== "EQUAL" ? (
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      placeholder={
+                        splitMethod === "PERCENTAGE" ? "% (รวม 100)" : "บาท"
+                      }
+                      value={perMemberValues[m.userId] ?? ""}
+                      onChange={(e) =>
+                        setPerMemberValues((prev) => ({
+                          ...prev,
+                          [m.userId]: e.target.value,
+                        }))
+                      }
+                      className="min-h-10 w-32 text-sm"
+                    />
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
       <div>
         <Label htmlFor="exp-file" className="flex items-center gap-1.5">
           <Paperclip className="h-4 w-4 text-[#D96C91]" aria-hidden="true" />
@@ -244,7 +383,11 @@ export function ExpenseForm({
         loading={submitting}
       >
         <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-        {submitting ? "กำลังบันทึก..." : "บันทึกรายจ่าย"}
+        {submitting
+          ? "กำลังบันทึก..."
+          : fundingSource === "OUT_OF_POCKET"
+            ? "บันทึกรายจ่ายหารร่วม"
+            : "บันทึกรายจ่าย"}
       </Button>
     </form>
   );

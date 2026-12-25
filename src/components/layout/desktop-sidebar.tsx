@@ -14,27 +14,26 @@ import {
   User,
 } from "lucide-react";
 import { BrandLogo } from "@/components/layout/brand-logo";
-import type { NavItemNotice } from "@/components/layout/mobile-bottom-nav";
 import { cn } from "@/lib/utils";
 
 interface DesktopSidebarProps {
   collapsed: boolean;
   onToggleCollapse: () => void;
-  onComingSoon: (notice: NavItemNotice) => void;
   onLogout: () => void;
   loggingOut: boolean;
   userDisplayName: string;
   userEmail: string;
+  unreadCount?: number;
 }
 
 export function DesktopSidebar({
   collapsed,
   onToggleCollapse,
-  onComingSoon,
   onLogout,
   loggingOut,
   userDisplayName,
   userEmail,
+  unreadCount = 0,
 }: DesktopSidebarProps) {
   const pathname = usePathname();
 
@@ -44,18 +43,28 @@ export function DesktopSidebar({
       label: "หน้าหลัก",
       Icon: Home,
       isActive: pathname === "/dashboard",
+      badge: 0,
     },
     {
       href: "/funds",
       label: "กองกลาง",
       Icon: PiggyBank,
       isActive: pathname.startsWith("/funds"),
+      badge: 0,
     },
     {
       href: "/transactions/new",
       label: "เพิ่มรายการ",
       Icon: PlusCircle,
       isActive: pathname.startsWith("/transactions"),
+      badge: 0,
+    },
+    {
+      href: "/notifications",
+      label: "กิจกรรม",
+      Icon: Bell,
+      isActive: pathname.startsWith("/notifications"),
+      badge: unreadCount,
     },
     {
       href: "/groups",
@@ -63,23 +72,14 @@ export function DesktopSidebar({
       Icon: Building2,
       isActive:
         pathname.startsWith("/groups") || pathname.startsWith("/organizations"),
+      badge: 0,
     },
     {
       href: "/profile",
       label: "โปรไฟล์",
       Icon: User,
       isActive: pathname.startsWith("/profile"),
-    },
-  ];
-
-  const futureItems = [
-    {
-      key: "activity",
-      label: "กิจกรรม",
-      phase: "Phase 3",
-      description:
-        "ศูนย์แจ้งเตือน กิจกรรมล่าสุด และคำขออนุมัติจะเปิดใช้งานใน Phase 3",
-      Icon: Bell,
+      badge: 0,
     },
   ];
 
@@ -108,7 +108,7 @@ export function DesktopSidebar({
       </div>
 
       <nav className="flex-1 space-y-1.5 p-3">
-        {activeLinks.map(({ href, label, Icon, isActive }) => (
+        {activeLinks.map(({ href, label, Icon, isActive, badge }) => (
           <Link
             key={href}
             href={href}
@@ -126,32 +126,17 @@ export function DesktopSidebar({
                 isActive ? "text-[#D96C91]" : "text-[#82747A]"
               )}
             />
-            {!collapsed ? <span>{label}</span> : null}
-          </Link>
-        ))}
-
-        <div className="my-2 border-t border-[#F0E4E8]" />
-
-        {futureItems.map(({ key, label, phase, description, Icon }) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => onComingSoon({ label, phase, description })}
-            className={cn(
-              "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[#82747A] transition-colors hover:bg-[#FFF9FA] hover:text-[#382D32] cursor-pointer",
-              collapsed && "justify-center px-0"
-            )}
-          >
-            <Icon className="h-5 w-5 shrink-0" />
             {!collapsed ? (
               <>
-                <span className="flex-1 text-left">{label}</span>
-                <span className="rounded-full bg-[#FBE8EF] px-2 py-0.5 text-[10px] font-medium text-[#8E3556]">
-                  {phase}
-                </span>
+                <span className="flex-1">{label}</span>
+                {badge > 0 ? (
+                  <span className="rounded-full bg-[#D96C91] px-2 py-0.5 text-[11px] font-bold text-white">
+                    {badge > 99 ? "99+" : badge}
+                  </span>
+                ) : null}
               </>
             ) : null}
-          </button>
+          </Link>
         ))}
       </nav>
 

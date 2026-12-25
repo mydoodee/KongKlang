@@ -22,7 +22,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { StateView } from "@/components/ui/state-view";
-import { ORG_TYPE_LABELS } from "@/lib/formatters";
+import { ORG_TYPE_LABELS, formatCurrency } from "@/lib/formatters";
+import { createApprovalsService } from "@/modules/approvals/approvals.service";
 import { requirePageUser } from "@/modules/auth/auth.guard";
 import { createFundsService } from "@/modules/funds/funds.service";
 import { createOrganizationsService } from "@/modules/organizations/organizations.service";
@@ -37,10 +38,12 @@ export default async function DashboardPage() {
   const user = await requirePageUser();
   const orgService = createOrganizationsService();
   const fundsService = createFundsService();
+  const approvalsService = createApprovalsService();
 
-  const [orgs, funds] = await Promise.all([
+  const [orgs, funds, pendingApprovals] = await Promise.all([
     orgService.listUserOrganizations(user.id),
     fundsService.listUserFunds(user.id),
+    approvalsService.listUserPendingApprovals(user.id).catch(() => []),
   ]);
 
   const canCreateAnyFund = orgs.some(
@@ -147,6 +150,43 @@ export default async function DashboardPage() {
             ) : undefined
           }
         />
+      ) : null}
+
+      {/* Pending Approvals (visible only to authorized approvers) */}
+      {pendingApprovals.length > 0 ? (
+        <Card className="border-[#C18A43]/35">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center justify-between text-base">
+              <span>รายการที่รออนุมัติ ({pendingApprovals.length})</span>
+              <Badge variant="warning">รอพิจารณา</Badge>
+            </CardTitle>
+            <CardDescription>
+              รายการรายจ่ายที่เกินวงเงินตามนโยบายและรอการอนุมัติจากคุณ
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            {pendingApprovals.slice(0, 5).map((item) => (
+              <Link
+                key={item.expenseId}
+                href={`/funds/${item.fundId}/approvals`}
+                className="flex items-center justify-between gap-3 rounded-xl border border-[#F0E4E8] bg-[#FFF9FA] p-3 text-sm hover:border-[#D96C91]/50"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-[#382D32]">
+                    {item.description}
+                  </p>
+                  <p className="text-xs text-[#82747A]">
+                    {item.fundName} · อนุมัติแล้ว {item.approvedCount}/
+                    {item.requiredApprovals} คน
+                  </p>
+                </div>
+                <span className="shrink-0 font-bold text-[#C65C64] tabular-nums">
+                  -{formatCurrency(item.amount, item.currency)}
+                </span>
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
       ) : null}
 
       {/* Groups & Organizations List */}

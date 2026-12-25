@@ -5,20 +5,15 @@ import { usePathname } from "next/navigation";
 import { Bell, Home, PiggyBank, Plus, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export interface NavItemNotice {
-  label: string;
-  phase: string;
-  description: string;
-}
-
 interface MobileBottomNavProps {
-  onComingSoon: (notice: NavItemNotice) => void;
+  unreadCount?: number;
 }
 
-export function MobileBottomNav({ onComingSoon }: MobileBottomNavProps) {
+export function MobileBottomNav({ unreadCount = 0 }: MobileBottomNavProps) {
   const pathname = usePathname();
   const isHome = pathname === "/dashboard";
   const isFunds = pathname.startsWith("/funds");
+  const isActivity = pathname.startsWith("/notifications");
   const isProfile =
     pathname.startsWith("/profile") ||
     pathname.startsWith("/groups") ||
@@ -65,21 +60,23 @@ export function MobileBottomNav({ onComingSoon }: MobileBottomNavProps) {
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() =>
-            onComingSoon({
-              label: "กิจกรรมและแจ้งเตือน",
-              phase: "Phase 3",
-              description:
-                "ศูนย์แจ้งเตือน กิจกรรมล่าสุด และคำขออนุมัติจะเปิดใช้งานใน Phase 3",
-            })
-          }
-          className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[11px] font-medium text-[#82747A] transition-colors hover:text-[#382D32] cursor-pointer"
+        <Link
+          href="/notifications"
+          className={cn(
+            "relative flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors",
+            isActivity ? "text-[#D96C91]" : "text-[#82747A] hover:text-[#382D32]"
+          )}
         >
-          <Bell className="h-5 w-5" aria-hidden="true" />
+          <span className="relative">
+            <Bell className="h-5 w-5" aria-hidden="true" />
+            {unreadCount > 0 ? (
+              <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D96C91] px-1 text-[10px] font-bold text-white">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            ) : null}
+          </span>
           <span>กิจกรรม</span>
-        </button>
+        </Link>
 
         <Link
           href="/profile"

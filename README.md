@@ -11,11 +11,11 @@
 - **Phase 0 — Foundation** ✅ เสร็จสมบูรณ์
 - **Phase 1 — Group & Fund** ✅ เสร็จสมบูรณ์
 - **Phase 2 — Financial Core** ✅ เสร็จสมบูรณ์
-  - Double-entry Ledger (`transactions`, `journal_entries`, `journal_lines`), Exact Decimal arithmetic, Idempotency Key และ Reversal พร้อมเหตุผล
-  - Contribution (เงินเข้า + สมาชิกส่งแจ้งโอนพร้อมสลิป + ผู้จัดการยืนยัน/ปฏิเสธ)
-  - Expense (รายจ่าย + หมวดรายจ่าย + ตรวจวงเงินตาม Policy)
-  - Private Attachments ผ่าน Vercel Blob Private Access (ตรวจ Magic Bytes และสิทธิ์ฝั่ง Server)
-  - Balance Summary & Transaction History คำนวณจาก Ledger จริงทุกหน้า
+- **Phase 3 — Shared Expense & Approval** ✅ เสร็จสมบูรณ์
+  - Expense Split Engine 4 รูปแบบ (เท่ากัน / เปอร์เซ็นต์ / กำหนดเอง / เฉพาะผู้เข้าร่วมบางคน) พร้อม Deterministic Satang Rounding
+  - Settlement & Netting (คำนวณ "ใครต้องโอนให้ใคร", แจ้งชำระคืนพร้อมสลิปแบบ Private และยืนยันโดยแยกจากรายรับกองกลาง)
+  - Multi-Step Approval Workflow (1–2 ลำดับตามวงเงิน Policy + Separation of Duties + Atomic Ledger Posting)
+  - Notification Center (`/notifications`) + Unread Badge + Low Balance Alert + Pending Approvals บน Dashboard
 
 เอกสารเพิ่มเติม:
 - [Permission Matrix](./docs/PERMISSION_MATRIX.md)

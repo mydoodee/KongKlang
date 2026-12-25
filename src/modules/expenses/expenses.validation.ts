@@ -27,6 +27,12 @@ export const createCategorySchema = z.object({
     .default("#D96C91"),
 });
 
+export const splitParticipantSchema = z.object({
+  userId: z.string().uuid("รหัสสมาชิกผู้ร่วมหารไม่ถูกต้อง"),
+  percent: z.union([z.string(), z.number()]).optional().nullable(),
+  customAmount: z.union([z.string(), z.number()]).optional().nullable(),
+});
+
 export const createExpenseSchema = z.object({
   categoryId: z.string().uuid("กรุณาเลือกหมวดค่าใช้จ่าย"),
   amount: positiveDecimalSchema,
@@ -46,6 +52,9 @@ export const createExpenseSchema = z.object({
   paymentMethod: z
     .enum(["CASH", "BANK_TRANSFER", "CARD", "OTHER"])
     .default("BANK_TRANSFER"),
+  fundingSource: z.enum(["FUND_MONEY", "OUT_OF_POCKET"]).default("FUND_MONEY"),
+  splitMethod: z.enum(["NONE", "EQUAL", "PERCENTAGE", "CUSTOM"]).default("NONE"),
+  shares: z.array(splitParticipantSchema).optional().default([]),
 });
 
 export const reverseTransactionSchema = z.object({
