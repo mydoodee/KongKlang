@@ -24,6 +24,11 @@ class ResendEmailProvider implements EmailProvider {
   ) {}
 
   async send(message: EmailMessage): Promise<EmailDeliveryResult> {
+    const lowerTo = message.to.trim().toLowerCase();
+    if (lowerTo.endsWith(".test") || lowerTo.endsWith(".local")) {
+      return { delivered: true, provider: "dev-console" };
+    }
+
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {

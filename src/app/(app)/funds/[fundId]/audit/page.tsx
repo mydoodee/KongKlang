@@ -1,0 +1,125 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AuditLogViewer } from "@/components/audit/audit-log-viewer";
+import { SectionSubNav } from "@/components/layout/section-subnav";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { StateView } from "@/components/ui/state-view";
+import { ForbiddenError } from "@/lib/errors";
+import { getFundNavItems } from "@/lib/section-nav";
+import { createAuditService } from "@/modules/audit/audit.service";
+import { requirePageUser } from "@/modules/auth/auth.guard";
+import { createFundsService } from "@/modules/funds/funds.service";
+import { auditLogQuerySchema } from "@/modules/reports/reports.validation";
+
+export const metadata: Metadata = {
+  title: "Audit Log กองทุน",
+};
+
+export const dynamic = "force-dynamic";
+
+export default async function FundAuditPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ fundId: string }>;
+  searchParams: Promise<{
+    action?: string;
+    entityType?: string;
+    from?: string;
+    to?: string;
+  }>;
+}) {
+  const user = await requirePageUser();
+  const [{ fundId }, sp] = await Promise.all([params, searchParams]);
+
+  let fund;
+  try {
+    fund = await createFundsService().getFundDetail(user.id, fundId);
+  } catch {
+    notFound();
+  }
+
+  const parsed = auditLogQuerySchema.safeParse({
+    action: typeof sp.action === "string" ? sp.action : undefined,
+    entityType: typeof sp.entityType === "string" ? sp.entityType : undefined,
+    from: typeof sp.from === "string" ? sp.from : undefined,
+    to: typeof sp.to === "string" ? sp.to : undefined,
+    limit: 50,
+    offset: 0,
+  });
+  const query = parsed.success
+    ? parsed.data
+    : {
+        action: undefined,
+        entityType: undefined,
+        from: undefined,
+        to: undefined,
+        limit: 50,
+        offset: 0,
+      };
+
+  let auditResult: Awaited<
+    ReturnType<ReturnType<typeof createAuditService>["listFundAuditLogs"]>
+  > | null = null;
+  let forbidden = false;
+
+  try {
+    auditResult = await createAuditService().listFundAuditLogs(
+      user.id,
+      fundId,
+      query
+    );
+  } catch (err) {
+    if (err instanceof ForbiddenError) {
+      forbidden = true;
+    } else {
+      notFound();
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-3">
+        <div>
+          <p className="text-xs text-[#82747A]">
+            {fund.organizationName} · {fund.code}
+          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold text-[#382D32]">
+              Audit Log — {fund.name}
+            </h1>
+            <Badge variant="primary">{fund.myRoleLabel}</Badge>
+          </div>
+        </div>
+        <SectionSubNav items={getFundNavItems(fundId, !forbidden)} />
+      </div>
+
+      {forbidden || !auditResult ? (
+        <StateView
+          kind="error"
+          title="ไม่มีสิทธิ์เข้าถึง Audit Log"
+          description="เฉพาะเจ้าขององค์กร ผู้ดูแลองค์กร เจ้าของกองทุน หรือผู้ตรวจสอบ (Auditor) เท่านั้นที่ดูประวัติการกระทำได้"
+          action={
+            <Link href={`/funds/${fundId}/overview`}>
+              <Button variant="secondary" size="lg">
+                กลับหน้าภาพรวมกองทุน
+              </Button>
+            </Link>
+          }
+        />
+      ) : (
+        <AuditLogViewer
+          basePath={`/funds/${fundId}/audit`}
+          items={auditResult.items}
+          total={auditResult.total}
+          initialAction={query.action}
+          initialEntityType={query.entityType}
+          initialFrom={query.from}
+          initialTo={query.to}
+        />
+      )}
+    </div>
+  );
+}

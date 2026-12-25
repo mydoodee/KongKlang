@@ -174,4 +174,5 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   "SETTLEMENT_REJECTED",
   "LOW_BALANCE_ALERT",
   "INVITATION_ACCEPTED",
+  "FUND_CLOSED",
 ]);

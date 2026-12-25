@@ -1,7 +1,7 @@
-# KongKlang — Entity-Relationship Diagram (Phase 0 – Phase 3)
+# KongKlang — Entity-Relationship Diagram (Phase 0 – Phase 4 · 29 Tables)
 
 > **Database:** Neon PostgreSQL · **ORM:** Drizzle ORM  
-> **Migrations:** `0000_phase0_foundation.sql`, `0001_phase1_group_fund.sql`, `0002_phase2_financial_core.sql`, `0003_phase3_shared_expense_approval.sql`
+> **Migrations:** `0000_phase0_foundation.sql`, `0001_phase1_group_fund.sql`, `0002_phase2_financial_core.sql`, `0003_phase3_shared_expense_approval.sql`, `0004_phase4_reports_closing.sql`
 
 ```mermaid
 erDiagram
@@ -40,9 +40,11 @@ erDiagram
     expenses ||--o{ expense_shares : "member split shares"
     funds ||--o{ settlements : "member-to-member reimbursements"
     funds ||--o{ attachments : "private receipts/slips"
+    funds ||--o| fund_closings : "reconciled closing snapshot"
 ```
 
-## กฎความถูกต้องทางการเงินและการอนุมัติ (Sections 4.7, 4.8, 5 & 6)
+## กฎความถูกต้องทางการเงินและการปิดกองทุน (Sections 4.7–4.10, 5 & 6)
 - ตาราง `funds` **ไม่มีคอลัมน์ `balance`** ยอดคงเหลือเงินกองกลางคำนวณจาก `POSTED` `journal_lines` ของบัญชี `1000` เท่านั้น
 - ตาราง `expense_shares` และ `settlements` แยกยอดหนี้ระหว่างสมาชิกออกจากเงินกองกลาง (การโอนคืนระหว่างสมาชิกไม่ถูกลงเป็นรายรับกองกลาง)
 - ตาราง `approvals` บังคับ Unique `(expense_id, approver_user_id)` ป้องกันอนุมัติซ้ำ และตรวจ Separation of Duties ฝั่ง Server
+- ตาราง `fund_closings` บังคับ Unique `(fund_id)` เก็บ Snapshot ยอดบัญชี ยอดเงินจริง ส่วนต่างกระทบยอด และผู้ปิดกองทุนอย่างถาวร พร้อมล็อกการทำธุรกรรมใหม่ทันทีเมื่อสถานะเป็น `CLOSED`

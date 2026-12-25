@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FundMembersManager } from "@/components/funds/fund-members-manager";
 import { SectionSubNav } from "@/components/layout/section-subnav";
+import { getFundNavItems } from "@/lib/section-nav";
+import { PERMISSIONS, roleHasPermission } from "@/modules/memberships/rbac.constants";
 import { requirePageUser } from "@/modules/auth/auth.guard";
 import { createFundsService } from "@/modules/funds/funds.service";
 import { createMembershipService } from "@/modules/memberships/membership.service";
@@ -31,14 +33,10 @@ export default async function FundMembersPage({
     .listOrgMembers(user.id, fund.organizationId)
     .catch(() => []);
 
-  const navItems = [
-    { href: `/funds/${fundId}/overview`, label: "ภาพรวม" },
-    { href: `/funds/${fundId}/transactions`, label: "รายการเงิน" },
-    { href: `/funds/${fundId}/approvals`, label: "อนุมัติ" },
-    { href: `/funds/${fundId}/settlements`, label: "หารยอด" },
-    { href: `/funds/${fundId}/members`, label: "สมาชิก" },
-    { href: `/funds/${fundId}/settings`, label: "ตั้งค่า" },
-  ];
+  const navItems = getFundNavItems(
+    fundId,
+    roleHasPermission(fund.myRoleCode, PERMISSIONS.AUDIT_VIEW)
+  );
 
   return (
     <div className="space-y-6">

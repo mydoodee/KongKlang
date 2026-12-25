@@ -4,6 +4,8 @@ import { SectionSubNav } from "@/components/layout/section-subnav";
 import { OrganizationForm } from "@/components/organizations/organization-form";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getOrgNavItems } from "@/lib/section-nav";
+import { PERMISSIONS, roleHasPermission } from "@/modules/memberships/rbac.constants";
 import { requirePageUser } from "@/modules/auth/auth.guard";
 import { createOrganizationsService } from "@/modules/organizations/organizations.service";
 
@@ -31,12 +33,10 @@ export default async function OrganizationSettingsPage({
     notFound();
   }
 
-  const navItems = [
-    { href: `/organizations/${organizationId}/overview`, label: "ภาพรวม" },
-    { href: `/organizations/${organizationId}/departments`, label: "แผนก" },
-    { href: `/organizations/${organizationId}/members`, label: "สมาชิก" },
-    { href: `/organizations/${organizationId}/settings`, label: "ตั้งค่า" },
-  ];
+  const navItems = getOrgNavItems(
+    organizationId,
+    roleHasPermission(org.myRoleCode, PERMISSIONS.AUDIT_VIEW)
+  );
 
   return (
     <div className="space-y-6">

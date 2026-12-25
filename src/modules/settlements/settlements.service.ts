@@ -302,13 +302,16 @@ export class SettlementsService {
     }
 
     const fundRows = await this.db
-      .select({ currency: funds.currency, name: funds.name })
+      .select({ currency: funds.currency, name: funds.name, status: funds.status })
       .from(funds)
       .where(eq(funds.id, fundId))
       .limit(1);
     const fund = fundRows[0];
     if (!fund) {
       throw new NotFoundError("ไม่พบกองทุน");
+    }
+    if (fund.status === "CLOSED" || fund.status === "ARCHIVED") {
+      throw new ConflictError("กองทุนนี้ถูกปิดแล้ว ไม่สามารถสร้างรายการเคลียร์ยอดใหม่ได้");
     }
 
     const inserted = await this.db

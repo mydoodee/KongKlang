@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Building2, PiggyBank } from "lucide-react";
+import { Building2, PiggyBank, Shield } from "lucide-react";
 import { JoinByCodeCard } from "@/components/organizations/join-by-code-card";
 import { ProfileForm } from "@/components/profile/profile-form";
+import { PwaInstallCard } from "@/components/pwa/pwa-install-card";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -46,6 +47,34 @@ export default async function ProfilePage() {
       </Card>
 
       <JoinByCodeCard />
+
+      <PwaInstallCard />
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Shield className="h-4 w-4 text-[#D96C91]" aria-hidden="true" />
+            ความเป็นส่วนตัวและความปลอดภัยของข้อมูล
+          </CardTitle>
+          <CardDescription>
+            ข้อมูลของแต่ละกลุ่มและองค์กรแยกอิสระ (Multi-tenant Isolation)
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-1.5 text-xs text-[#82747A]">
+          <p>
+            • หลักฐานสลิปและใบเสร็จถูกจัดเก็บแบบส่วนตัว (Private Storage)
+            เข้าถึงได้เฉพาะสมาชิกที่มีสิทธิ์ในกองทุนนั้นเท่านั้น
+          </p>
+          <p>
+            • รายการทางการเงินที่ยืนยันแล้ว (POSTED Ledger) และ Audit Log
+            ไม่สามารถแก้ไขหรือลบโดยไร้ร่องรอยได้
+          </p>
+          <p>
+            • คุณสามารถส่งออกข้อมูลรายงานทางการเงินเป็น CSV / Excel / PDF
+            ได้ตลอดเวลาจากหน้ารายงานของแต่ละกองทุน
+          </p>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

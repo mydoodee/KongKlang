@@ -6,20 +6,26 @@
 
 ---
 
-## สถานะการพัฒนาปัจจุบัน
+## สถานะการพัฒนา (MVP ครบสมบูรณ์พร้อม Pilot Test)
 
-- **Phase 0 — Foundation** ✅ เสร็จสมบูรณ์
-- **Phase 1 — Group & Fund** ✅ เสร็จสมบูรณ์
-- **Phase 2 — Financial Core** ✅ เสร็จสมบูรณ์
-- **Phase 3 — Shared Expense & Approval** ✅ เสร็จสมบูรณ์
-  - Expense Split Engine 4 รูปแบบ (เท่ากัน / เปอร์เซ็นต์ / กำหนดเอง / เฉพาะผู้เข้าร่วมบางคน) พร้อม Deterministic Satang Rounding
-  - Settlement & Netting (คำนวณ "ใครต้องโอนให้ใคร", แจ้งชำระคืนพร้อมสลิปแบบ Private และยืนยันโดยแยกจากรายรับกองกลาง)
-  - Multi-Step Approval Workflow (1–2 ลำดับตามวงเงิน Policy + Separation of Duties + Atomic Ledger Posting)
-  - Notification Center (`/notifications`) + Unread Badge + Low Balance Alert + Pending Approvals บน Dashboard
+- **Phase 0 — Foundation** ✅ เสร็จสมบูรณ์ (Next.js App Router, Warm Pink Design System, Auth, Audit, Neon + Vercel)
+- **Phase 1 — Group & Fund** ✅ เสร็จสมบูรณ์ (Multi-tenant Groups/Organizations, Departments, RBAC 9 Roles / 18 Permissions, Zero-Code Invite Auto-Join, Funds)
+- **Phase 2 — Financial Core** ✅ เสร็จสมบูรณ์ (Double-entry Ledger, Exact Satang `BigInt`, Contributions, Expenses, Reversal, Vercel Blob Private Attachments)
+- **Phase 3 — Shared Expense & Approval** ✅ เสร็จสมบูรณ์ (4 Split Modes, Greedy Netting Settlements, Multi-Step Approval + SoD, Notifications Center)
+- **Phase 4 — Reports, Fund Closing, Audit Log & PWA** ✅ เสร็จสมบูรณ์
+  - รายงานสรุปกองทุน 8 มุมมองคำนวณจาก `POSTED` Ledger + ตัวกรองช่วงเวลา
+  - ส่งออก **CSV (UTF-8 BOM)**, **Excel (`.xlsx` Multi-sheet)** และ **PDF (Print Statement)**
+  - ระบบปิดกองทุน 7 ขั้นตอนพร้อมกระทบยอดเงินจริง (Reconciliation) ลงตาราง `fund_closings` และล็อกธุรกรรมหลังปิด
+  - หน้าจอ **Audit Log** แบบ Read-only จำกัดสิทธิ์เฉพาะ `audit.view`
+  - **PWA** (`manifest.webmanifest`, App Icons, Service Worker ที่ไม่ Cache API การเงิน, แบนเนอร์สถานะออฟไลน์/ออนไลน์ และปุ่มติดตั้งลงหน้าจอโฮม)
+  - Security Hardening (HSTS, CSP, Rate Limiting, Private Storage, Tenant Isolation)
 
 เอกสารเพิ่มเติม:
+- [API Documentation (v1)](./docs/API_DOCUMENTATION.md)
+- [ER Diagram (29 Tables)](./docs/ER_DIAGRAM.md)
 - [Permission Matrix](./docs/PERMISSION_MATRIX.md)
-- [ER Diagram](./docs/ER_DIAGRAM.md)
+- [Deployment & Operations Guide](./docs/DEPLOYMENT_GUIDE.md)
+- [Changelog](./CHANGELOG.md)
 
 ---
 
@@ -27,42 +33,27 @@
 
 | Layer | Technology |
 |---|---|
-| Framework | Next.js (App Router) + React + TypeScript |
-| Styling | Tailwind CSS v4 + Warm Pink Design Tokens + `Anuphan` |
+| Framework | Next.js 16 (App Router) + React 19 + TypeScript (Strict) |
+| Styling | Tailwind CSS v4 + Warm Pink Design Tokens (`#D96C91` / `#FFF9FA`) + `Anuphan` |
 | Validation & Form | Zod + React Hook Form |
-| Database | Neon PostgreSQL |
-| ORM & Migration | Drizzle ORM + Drizzle Kit |
-| Testing | Vitest + Playwright |
-| Hosting | Vercel |
+| Database | Neon PostgreSQL (`ap-southeast-1`) |
+| ORM & Migration | Drizzle ORM + Drizzle Kit (29 Tables, 5 Migrations) |
+| Private Files | Vercel Blob Private Access (`sin1`) |
+| Email | Resend (`kongklang.growkub.com`) |
+| PWA | Web App Manifest + Safe Offline Service Worker |
+| Testing | Vitest + Playwright (Mobile 375px & Desktop 1280px) |
+| Hosting | Vercel (`sin1`) |
 
 ---
 
 ## การติดตั้งและรันบนเครื่อง (Local Development)
 
-### 1. ติดตั้ง Dependencies
-
 ```bash
 npm install
-```
-
-### 2. ตั้งค่า Environment Variables
-
-คัดลอก `.env.example` เป็น `.env` หรือ `.env.local` แล้วกรอกค่าจาก Neon Console (**ห้าม Commit `.env` ลง Git**):
-
-```bash
 cp .env.example .env.local
-```
-
-ตัวแปรสำคัญ:
-- `DATABASE_URL` — Neon Pooled Connection String (สำหรับ Runtime)
-- `DATABASE_URL_UNPOOLED` — Neon Direct Connection String (สำหรับ `drizzle-kit migrate`)
-- `NEXT_PUBLIC_APP_URL` — URL ของแอป (เช่น `http://localhost:3000`)
-- `RESEND_API_KEY` *(ไม่บังคับใน Dev)* — หากไม่ใส่ ระบบจะใช้ Dev Console Email Provider
-
-### 3. รัน Database Migration (Neon PostgreSQL)
-
-```bash
 npm run db:migrate
+npm run db:seed:rbac
+npm run dev
 ```
 
 *(ทางเลือกสำหรับ Development เท่านั้น)* สร้างบัญชีทดสอบ `demo@kongklang.local`:
@@ -70,14 +61,6 @@ npm run db:migrate
 ```bash
 npm run db:seed
 ```
-
-### 4. รันเซิร์ฟเวอร์พัฒนา
-
-```bash
-npm run dev
-```
-
-เปิดเบราว์เซอร์ไปที่ `http://localhost:3000` และตรวจสอบสุขภาพระบบที่ `http://localhost:3000/api/health`
 
 ---
 
@@ -93,30 +76,17 @@ npm run test:e2e    # รัน Playwright Mobile (375px) & Desktop (1280px) E2E
 
 ---
 
-## คู่มือการ Deploy บน Vercel + Neon PostgreSQL
-
-1. สร้างโปรเจกต์บน Neon PostgreSQL และสร้าง Branch แยกตาม Environment (`main` สำหรับ Production, `preview` / `dev` สำหรับ Preview & Local)
-2. เชื่อม Repository กับ Vercel (หรือใช้ `vercel` CLI)
-3. ตั้งค่า Environment Variables บน Vercel แยกตาม Preview / Production:
-   - `DATABASE_URL` (Neon Pooled URL)
-   - `DATABASE_URL_UNPOOLED` (Neon Direct URL)
-   - `AUTH_SECRET` (สุ่มด้วย `openssl rand -hex 32`)
-   - `NEXT_PUBLIC_APP_URL`
-   - `RESEND_API_KEY` และ `EMAIL_FROM` (เมื่อพร้อมส่งอีเมลจริง)
-4. รัน `npm run db:migrate` ต่อ Neon Database เป้าหมายก่อนหรือระหว่าง Pipeline
-5. ตรวจสอบ `GET /api/health` หลัง Deploy ว่า `database.connected` เป็น `true`
-
----
-
 ## โครงสร้างโปรเจกต์ (Modular Monolith)
 
 ```text
 src/
-├── app/                 # Next.js App Router pages & API routes (/api/health, /api/v1/*)
-├── components/          # Warm Pink Design System UI, AppShell & Auth Forms
-├── db/                  # Neon Pool, Drizzle Schema & Dev Seed
-├── lib/                 # env, errors, logger (with redaction), http, rate-limit, email, i18n
-└── modules/             # Business Logic & Data Access (auth, audit, ...)
-drizzle/                 # Drizzle SQL Migrations
+├── app/                 # Next.js App Router pages, manifest.ts & API routes (/api/health, /api/v1/*)
+├── components/          # Warm Pink UI, AppShell, Reports, Audit Log & PWA components
+├── db/                  # Neon Pool, Drizzle Schema (29 tables) & Seed Scripts
+├── lib/                 # env, errors, logger, money (BigInt), http, rate-limit, email, file-security
+└── modules/             # Business Logic (auth, organizations, memberships, funds, contributions, expenses, ledger, approvals, settlements, notifications, reports, audit)
+drizzle/                 # Drizzle SQL Migrations (0000 – 0004)
+docs/                    # API Docs, ER Diagram, Permission Matrix, Deployment Guide
+public/                  # PWA Service Worker (sw.js) & App Icons
 tests/                   # Vitest unit/integration & Playwright E2E tests
 ```

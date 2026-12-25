@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SectionSubNav } from "@/components/layout/section-subnav";
 import { MembersManager } from "@/components/organizations/members-manager";
+import { getOrgNavItems } from "@/lib/section-nav";
+import { PERMISSIONS, roleHasPermission } from "@/modules/memberships/rbac.constants";
 import { requirePageUser } from "@/modules/auth/auth.guard";
 import { createMembershipService } from "@/modules/memberships/membership.service";
 import { createOrganizationsService } from "@/modules/organizations/organizations.service";
@@ -36,12 +38,10 @@ export default async function OrganizationMembersPage({
     memberService.listInvitations(user.id, organizationId).catch(() => []),
   ]);
 
-  const navItems = [
-    { href: `/organizations/${organizationId}/overview`, label: "ภาพรวม" },
-    { href: `/organizations/${organizationId}/departments`, label: "แผนก" },
-    { href: `/organizations/${organizationId}/members`, label: "สมาชิก" },
-    { href: `/organizations/${organizationId}/settings`, label: "ตั้งค่า" },
-  ];
+  const navItems = getOrgNavItems(
+    organizationId,
+    roleHasPermission(org.myRoleCode, PERMISSIONS.AUDIT_VIEW)
+  );
 
   return (
     <div className="space-y-6">

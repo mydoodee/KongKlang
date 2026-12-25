@@ -6,6 +6,7 @@ import { LogOut } from "lucide-react";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { DesktopSidebar } from "@/components/layout/desktop-sidebar";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
+import { PwaProvider } from "@/components/pwa/pwa-provider";
 import { Button } from "@/components/ui/button";
 import type { PublicUser } from "@/modules/auth/auth.service";
 
@@ -59,38 +60,44 @@ export function AppShell({
   }
 
   return (
-    <div className="flex min-h-dvh bg-[#FFF9FA] text-[#382D32]">
-      <DesktopSidebar
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
-        onLogout={handleLogout}
-        loggingOut={loggingOut}
-        userDisplayName={user.displayName}
-        userEmail={user.email}
-        unreadCount={unreadCount}
-      />
+    <PwaProvider>
+      <div className="flex min-h-dvh bg-[#FFF9FA] text-[#382D32] print:block print:bg-white">
+        <div className="print:hidden lg:flex">
+          <DesktopSidebar
+            collapsed={sidebarCollapsed}
+            onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+            onLogout={handleLogout}
+            loggingOut={loggingOut}
+            userDisplayName={user.displayName}
+            userEmail={user.email}
+            unreadCount={unreadCount}
+          />
+        </div>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#F0E4E8] bg-white/95 px-4 backdrop-blur-md lg:hidden pt-safe">
-          <BrandLogo />
-          <Button
-            variant="ghost"
-            size="md"
-            loading={loggingOut}
-            onClick={handleLogout}
-            className="text-[#C65C64] hover:bg-[#C65C64]/10"
-          >
-            <LogOut className="h-4 w-4" />
-            <span>ออก</span>
-          </Button>
-        </header>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#F0E4E8] bg-white/95 px-4 backdrop-blur-md lg:hidden pt-safe print:hidden">
+            <BrandLogo />
+            <Button
+              variant="ghost"
+              size="md"
+              loading={loggingOut}
+              onClick={handleLogout}
+              className="text-[#C65C64] hover:bg-[#C65C64]/10"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>ออก</span>
+            </Button>
+          </header>
 
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 pb-28 sm:px-6 lg:px-8 lg:pb-10">
-          {children}
-        </main>
+          <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 pb-28 sm:px-6 lg:px-8 lg:pb-10 print:max-w-none print:p-0">
+            {children}
+          </main>
+        </div>
+
+        <div className="print:hidden">
+          <MobileBottomNav unreadCount={unreadCount} />
+        </div>
       </div>
-
-      <MobileBottomNav unreadCount={unreadCount} />
-    </div>
+    </PwaProvider>
   );
 }

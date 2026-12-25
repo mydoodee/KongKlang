@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, PiggyBank, Plus, Settings, Users } from "lucide-react";
+import { ArrowRight, PiggyBank, Plus, Settings, ShieldCheck, Users } from "lucide-react";
 import { MembersManager } from "@/components/organizations/members-manager";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import {
 import { requirePageUser } from "@/modules/auth/auth.guard";
 import { createFundsService } from "@/modules/funds/funds.service";
 import { createMembershipService } from "@/modules/memberships/membership.service";
+import { PERMISSIONS, roleHasPermission } from "@/modules/memberships/rbac.constants";
 import { createOrganizationsService } from "@/modules/organizations/organizations.service";
 
 export const metadata: Metadata = {
@@ -79,6 +80,14 @@ export default async function GroupDetailPage({
                 <Button size="md">
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   สร้างกองกลาง
+                </Button>
+              </Link>
+            ) : null}
+            {roleHasPermission(org.myRoleCode, PERMISSIONS.AUDIT_VIEW) ? (
+              <Link href={`/organizations/${org.id}/audit`}>
+                <Button variant="outline" size="md">
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  Audit Log
                 </Button>
               </Link>
             ) : null}

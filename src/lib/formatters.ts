@@ -11,6 +11,19 @@ export function formatCurrency(amount: string | number, currency = "THB"): strin
   }).format(numeric);
 }
 
+export function formatDateTimeTH(value: string | Date): string {
+  const date = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat("th-TH", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
 export const ORG_TYPE_LABELS: Record<string, string> = {
   PERSONAL_GROUP: "กลุ่มส่วนตัว / ครอบครัว",
   ACTIVITY_GROUP: "กลุ่มกิจกรรม / ทริป",

@@ -2,6 +2,18 @@
 
 All notable changes to **KongKlang (กองกลาง)** will be documented in this file.
 
+## [1.0.0] — Phase 4 (Reports, Fund Closing, Audit Log & PWA — MVP Complete)
+
+### Added
+- Database migration `0004_phase4_reports_closing.sql` adding `fund_closings` (29th table) and `FUND_CLOSED` notification type.
+- Implemented Financial Reports engine (`src/modules/reports/reports.service.ts`) covering all 8 Section 4.10 perspectives (Summary In/Out/Balance, Category Breakdown, Member Breakdown, Period Time-Series, Pending Approvals, Shared Expense & Settlement Balances, Posted Transactions, and Closing Snapshot) computed strictly from `POSTED` Ledger lines using `BigInt` satang arithmetic.
+- Implemented Export Builder (`src/modules/reports/export.builder.ts`) for UTF-8 BOM CSV (with spreadsheet formula-injection sanitization) and zero-dependency Pure-TS Multi-sheet Excel (`.xlsx`, 5 worksheets), plus Print/PDF Statement view (`/funds/[fundId]/reports/print`).
+- Implemented 7-Step Fund Closing & Cash Reconciliation (`src/modules/reports/closing.service.ts`) with atomic preflight checks, exact variance calculation, mandatory variance/unsettled notes, `Idempotency-Key` protection, `CLOSED` status lock across financial mutations, Audit Log (`FUND_CLOSED`), and member notifications.
+- Implemented read-only Audit Log Viewer UI (`/funds/[fundId]/audit` & `/organizations/[organizationId]/audit`) and APIs strictly gated by `audit.view` permission.
+- Implemented Progressive Web App (PWA): `src/app/manifest.ts`, Warm Pink PNG app icons (`public/icons/*`), offline-safe Service Worker (`public/sw.js` that never caches `/api/*` financial data), `/offline` fallback page, live Offline/Reconnect banner, and PWA Install guidance.
+- Hardened HTTP Security Headers (HSTS, CSP, no-cache `/sw.js`), zero-code auto-join from invite links on Register/Login, and added full documentation deliverables (`docs/API_DOCUMENTATION.md`, `docs/DEPLOYMENT_GUIDE.md`, updated `docs/ER_DIAGRAM.md`, `README.md`).
+- Added Phase 4 unit tests (`tests/unit/reports-and-export.test.ts`) and full end-to-end Playwright suite (`tests/e2e/phase4-reports-closing-pwa.spec.ts`).
+
 ## [0.4.0] — Phase 3 (Shared Expense & Approval)
 
 ### Added

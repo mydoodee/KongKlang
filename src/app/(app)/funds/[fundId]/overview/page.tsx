@@ -26,9 +26,11 @@ import {
   FUND_STATUS_LABELS,
   FUND_TYPE_LABELS,
 } from "@/lib/formatters";
+import { getFundNavItems } from "@/lib/section-nav";
 import { requirePageUser } from "@/modules/auth/auth.guard";
 import { createFundsService } from "@/modules/funds/funds.service";
 import { createLedgerService } from "@/modules/ledger/ledger.service";
+import { PERMISSIONS, roleHasPermission } from "@/modules/memberships/rbac.constants";
 
 export const metadata: Metadata = {
   title: "ภาพรวมกองกลาง",
@@ -57,14 +59,10 @@ export default async function FundOverviewPage({
     5
   );
 
-  const navItems = [
-    { href: `/funds/${fundId}/overview`, label: "ภาพรวม" },
-    { href: `/funds/${fundId}/transactions`, label: "รายการเงิน" },
-    { href: `/funds/${fundId}/approvals`, label: "อนุมัติ" },
-    { href: `/funds/${fundId}/settlements`, label: "หารยอด" },
-    { href: `/funds/${fundId}/members`, label: "สมาชิก" },
-    { href: `/funds/${fundId}/settings`, label: "ตั้งค่า" },
-  ];
+  const navItems = getFundNavItems(
+    fundId,
+    roleHasPermission(fund.myRoleCode, PERMISSIONS.AUDIT_VIEW)
+  );
 
   return (
     <div className="space-y-6">

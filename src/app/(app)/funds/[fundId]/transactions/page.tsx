@@ -23,6 +23,8 @@ import {
 import { StateView } from "@/components/ui/state-view";
 import { formatCurrency } from "@/lib/formatters";
 import { formatDateTime } from "@/lib/utils";
+import { getFundNavItems } from "@/lib/section-nav";
+import { PERMISSIONS, roleHasPermission } from "@/modules/memberships/rbac.constants";
 import { requirePageUser } from "@/modules/auth/auth.guard";
 import { createContributionsService } from "@/modules/contributions/contributions.service";
 import { createExpensesService } from "@/modules/expenses/expenses.service";
@@ -65,14 +67,10 @@ export default async function FundTransactionsPage({
     (e) => e.status === "PENDING_APPROVAL" || e.status === "SUBMITTED"
   );
 
-  const navItems = [
-    { href: `/funds/${fundId}/overview`, label: "ภาพรวม" },
-    { href: `/funds/${fundId}/transactions`, label: "รายการเงิน" },
-    { href: `/funds/${fundId}/approvals`, label: "อนุมัติ" },
-    { href: `/funds/${fundId}/settlements`, label: "หารยอด" },
-    { href: `/funds/${fundId}/members`, label: "สมาชิก" },
-    { href: `/funds/${fundId}/settings`, label: "ตั้งค่า" },
-  ];
+  const navItems = getFundNavItems(
+    fundId,
+    roleHasPermission(fund.myRoleCode, PERMISSIONS.AUDIT_VIEW)
+  );
 
   return (
     <div className="space-y-6">

@@ -6,6 +6,7 @@ import {
   contributions,
   expenses,
   fundAccounts,
+  funds,
   journalEntries,
   journalLines,
   transactions,
@@ -606,6 +607,18 @@ export class LedgerService {
       fundId,
       PERMISSIONS.FUND_VIEW
     );
+
+    const fundRows = await this.db
+      .select({ status: funds.status })
+      .from(funds)
+      .where(eq(funds.id, fundId))
+      .limit(1);
+    if (
+      fundRows[0]?.status === "CLOSED" ||
+      fundRows[0]?.status === "ARCHIVED"
+    ) {
+      throw new ConflictError("กองทุนนี้ถูกปิดแล้ว ไม่สามารถทำ Reversal ได้");
+    }
 
     const txRows = await this.db
       .select()

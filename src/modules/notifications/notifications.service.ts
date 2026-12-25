@@ -24,7 +24,8 @@ export type NotificationType =
   | "SETTLEMENT_CONFIRMED"
   | "SETTLEMENT_REJECTED"
   | "LOW_BALANCE_ALERT"
-  | "INVITATION_ACCEPTED";
+  | "INVITATION_ACCEPTED"
+  | "FUND_CLOSED";
 
 export interface CreateNotificationInput {
   organizationId?: string | null;
@@ -112,6 +113,46 @@ export class NotificationsService {
       );
     } catch (error) {
       logger.error("Failed to fan-out fund role notifications", { error });
+    }
+  }
+
+  async notifyFundMembers(params: {
+    organizationId: string;
+    fundId: string;
+    excludeUserId?: string;
+    type: NotificationType;
+    title: string;
+    body: string;
+    linkUrl?: string;
+  }): Promise<void> {
+    try {
+      const rows = await this.db
+        .select({ userId: fundMembers.userId })
+        .from(fundMembers)
+        .where(
+          and(
+            eq(fundMembers.fundId, params.fundId),
+            eq(fundMembers.status, "ACTIVE")
+          )
+        );
+
+      const uniqueRecipients = [...new Set(rows.map((r) => r.userId))].filter(
+        (uid) => uid !== params.excludeUserId
+      );
+
+      await this.createMany(
+        uniqueRecipients.map((recipientUserId) => ({
+          organizationId: params.organizationId,
+          fundId: params.fundId,
+          recipientUserId,
+          type: params.type,
+          title: params.title,
+          body: params.body,
+          linkUrl: params.linkUrl ?? null,
+        }))
+      );
+    } catch (error) {
+      logger.error("Failed to fan-out fund member notifications", { error });
     }
   }
 
