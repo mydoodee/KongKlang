@@ -40,8 +40,15 @@ class ResendEmailProvider implements EmailProvider {
     });
 
     if (!response.ok) {
+      let errorDetail = "";
+      try {
+        errorDetail = await response.text();
+      } catch {
+        errorDetail = "unreadable response";
+      }
       logger.error("Failed to send email via Resend", {
         status: response.status,
+        detail: errorDetail.slice(0, 300),
       });
       return { delivered: false, provider: "resend" };
     }
@@ -112,6 +119,28 @@ export function buildPasswordResetMessage(params: {
       <p>กรุณากดปุ่มด้านล่างเพื่อตั้งรหัสผ่านใหม่ (ลิงก์หมดอายุภายใน 1 ชั่วโมง)</p>
       <p style="margin:24px 0;"><a href="${params.resetUrl}" style="background:#D96C91;color:#FFFFFF;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:600;">ตั้งรหัสผ่านใหม่</a></p>
       <p style="font-size:12px;color:#82747A;">หากคุณไม่ได้ทำรายการนี้ กรุณาละเว้นอีเมลฉบับนี้</p>
+    </div>`,
+  };
+}
+
+export function buildInvitationEmailMessage(params: {
+  to: string;
+  inviterName: string;
+  organizationName: string;
+  roleLabel: string;
+  inviteCode: string;
+  inviteUrl: string;
+}): EmailMessage {
+  return {
+    to: params.to,
+    subject: `คำเชิญเข้าร่วม "${params.organizationName}" บน KongKlang (กองกลาง)`,
+    text: `${params.inviterName} เชิญคุณเข้าร่วม "${params.organizationName}" ในบทบาท ${params.roleLabel}\n\nรหัสเชิญ: ${params.inviteCode}\nลิงก์ตอบรับคำเชิญ:\n${params.inviteUrl}`,
+    html: `<div style="font-family:sans-serif;color:#382D32;background:#FFF9FA;padding:24px;border-radius:16px;border:1px solid #F0E4E8;">
+      <h2 style="color:#D96C91;margin-top:0;">คุณได้รับคำเชิญเข้าร่วม KongKlang</h2>
+      <p><strong>${params.inviterName}</strong> เชิญคุณเข้าร่วม <strong>${params.organizationName}</strong> ในบทบาท <strong>${params.roleLabel}</strong></p>
+      <p style="background:#FBE8EF;color:#382D32;padding:12px 16px;border-radius:12px;display:inline-block;font-weight:700;letter-spacing:1px;">รหัสเชิญ: ${params.inviteCode}</p>
+      <p style="margin:24px 0;"><a href="${params.inviteUrl}" style="background:#D96C91;color:#FFFFFF;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:600;">ตอบรับคำเชิญ</a></p>
+      <p style="font-size:12px;color:#82747A;">หากคุณไม่รู้จักคำเชิญนี้ สามารถละเว้นอีเมลฉบับนี้ได้</p>
     </div>`,
   };
 }

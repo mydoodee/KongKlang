@@ -2,13 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Bell,
-  Home,
-  PiggyBank,
-  Plus,
-  User,
-} from "lucide-react";
+import { Bell, Home, PiggyBank, Plus, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface NavItemNotice {
@@ -24,6 +18,11 @@ interface MobileBottomNavProps {
 export function MobileBottomNav({ onComingSoon }: MobileBottomNavProps) {
   const pathname = usePathname();
   const isHome = pathname === "/dashboard";
+  const isFunds = pathname.startsWith("/funds");
+  const isProfile =
+    pathname.startsWith("/profile") ||
+    pathname.startsWith("/groups") ||
+    pathname.startsWith("/organizations");
 
   return (
     <nav
@@ -42,21 +41,16 @@ export function MobileBottomNav({ onComingSoon }: MobileBottomNavProps) {
           <span>หน้าหลัก</span>
         </Link>
 
-        <button
-          type="button"
-          onClick={() =>
-            onComingSoon({
-              label: "กองกลาง",
-              phase: "Phase 1",
-              description:
-                "การสร้างกลุ่ม องค์กร และจัดการกองทุนจะเปิดใช้งานใน Phase 1",
-            })
-          }
-          className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[11px] font-medium text-[#82747A] transition-colors hover:text-[#382D32] cursor-pointer"
+        <Link
+          href="/funds"
+          className={cn(
+            "flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors",
+            isFunds ? "text-[#D96C91]" : "text-[#82747A] hover:text-[#382D32]"
+          )}
         >
           <PiggyBank className="h-5 w-5" aria-hidden="true" />
           <span>กองกลาง</span>
-        </button>
+        </Link>
 
         <div className="flex flex-col items-center justify-center">
           <button
@@ -64,10 +58,10 @@ export function MobileBottomNav({ onComingSoon }: MobileBottomNavProps) {
             aria-label="เพิ่มรายการ"
             onClick={() =>
               onComingSoon({
-                label: "เพิ่มรายการ",
+                label: "เพิ่มรายการเงินเข้า/ออก",
                 phase: "Phase 2",
                 description:
-                  "การบันทึกเงินเข้า รายจ่าย และบัญชี Double-entry Ledger จะเปิดใช้งานใน Phase 2",
+                  "การบันทึกเงินเข้า รายจ่าย แนบหลักฐาน และบัญชี Double-entry Ledger จะเปิดใช้งานใน Phase 2",
               })
             }
             className="flex h-12 w-12 -mt-4 items-center justify-center rounded-2xl bg-[#D96C91] text-white shadow-[0_6px_16px_-4px_rgba(217,108,145,0.55)] transition-colors hover:bg-[#C85B80] active:bg-[#B94F74] cursor-pointer"
@@ -83,7 +77,7 @@ export function MobileBottomNav({ onComingSoon }: MobileBottomNavProps) {
           type="button"
           onClick={() =>
             onComingSoon({
-              label: "กิจกรรม",
+              label: "กิจกรรมและแจ้งเตือน",
               phase: "Phase 3",
               description:
                 "ศูนย์แจ้งเตือน กิจกรรมล่าสุด และคำขออนุมัติจะเปิดใช้งานใน Phase 3",
@@ -95,21 +89,16 @@ export function MobileBottomNav({ onComingSoon }: MobileBottomNavProps) {
           <span>กิจกรรม</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() =>
-            onComingSoon({
-              label: "โปรไฟล์",
-              phase: "Phase 1",
-              description:
-                "การแก้ไขโปรไฟล์และการตั้งค่ากลุ่ม/องค์กรจะเปิดใช้งานใน Phase 1",
-            })
-          }
-          className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[11px] font-medium text-[#82747A] transition-colors hover:text-[#382D32] cursor-pointer"
+        <Link
+          href="/profile"
+          className={cn(
+            "flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors",
+            isProfile ? "text-[#D96C91]" : "text-[#82747A] hover:text-[#382D32]"
+          )}
         >
           <User className="h-5 w-5" aria-hidden="true" />
           <span>โปรไฟล์</span>
-        </button>
+        </Link>
       </div>
     </nav>
   );

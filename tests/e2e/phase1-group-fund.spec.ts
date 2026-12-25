@@ -1,0 +1,198 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("Phase 1 Group, Fund, Invitation, RBAC & Tenant Isolation", () => {
+  test("full lifecycle: profile, org, department, fund, invitation, role enforcement & cross-tenant IDOR block", async ({
+    browser,
+    baseURL,
+  }) => {
+    const suffix = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+    const password = "KongKlang2026";
+    const userAEmail = `p1.owner.${suffix}@kongklang.test`;
+    const userBEmail = `p1.member.${suffix}@kongklang.test`;
+    const userCEmail = `p1.outsider.${suffix}@kongklang.test`;
+
+    // Context A: Organization & Fund Owner
+    const ctxA = await browser.newContext({ baseURL });
+    const pageA = await ctxA.newPage();
+
+    // 1. Register User A via API & verify profile update
+    const regA = await ctxA.request.post("/api/v1/auth/register", {
+      data: {
+        email: userAEmail,
+        password,
+        displayName: "เจ้าของกลุ่ม A",
+      },
+    });
+    expect(regA.status()).toBe(201);
+
+    const patchProfile = await ctxA.request.patch("/api/v1/users/me", {
+      data: {
+        displayName: "เจ้าของกลุ่ม A (อัปเดต)",
+        phone: "0812345678",
+        locale: "th",
+        timezone: "Asia/Bangkok",
+      },
+    });
+    expect(patchProfile.status()).toBe(200);
+
+    // 2. Create Organization via UI
+    await pageA.goto("/organizations/new");
+    await pageA.getByLabel("ชื่อกลุ่มหรือองค์กร").fill(`บริษัททดสอบ ${suffix}`);
+    await pageA.getByRole("button", { name: "สร้างกลุ่ม / องค์กร" }).click();
+    await expect(pageA).toHaveURL(/\/organizations\/[^/]+\/overview$/);
+
+    const orgId = pageA.url().split("/organizations/")[1]!.split("/")[0]!;
+    expect(orgId.length).toBeGreaterThan(10);
+
+    // 3. Create Department
+    const deptRes = await ctxA.request.post(
+      `/api/v1/organizations/${orgId}/departments`,
+      {
+        data: { name: "ฝ่ายการตลาด", code: "MKT" },
+      }
+    );
+    expect(deptRes.status()).toBe(201);
+    const deptJson = (await deptRes.json()) as {
+      data: { department: { id: string } };
+    };
+    const departmentId = deptJson.data.department.id;
+
+    // 4. Create Fund
+    const fundRes = await ctxA.request.post("/api/v1/funds", {
+      data: {
+        organizationId: orgId,
+        departmentId,
+        code: "MKT-2026",
+        name: "กองกลางฝ่ายการตลาด",
+        type: "DEPARTMENT",
+        mode: "SHARED_FUND",
+        currency: "THB",
+        initialAmount: "0.00",
+        targetAmount: "25000.00",
+      },
+    });
+    expect(fundRes.status()).toBe(201);
+    const fundJson = (await fundRes.json()) as {
+      data: { fund: { id: string; confirmedBalance: string; accounts: unknown[] } };
+    };
+    const fundId = fundJson.data.fund.id;
+    expect(fundJson.data.fund.confirmedBalance).toBe("0.00");
+    expect(fundJson.data.fund.accounts.length).toBe(4);
+
+    // 5. Verify key Phase 1 UI pages render cleanly without horizontal overflow
+    for (const route of [
+      "/dashboard",
+      "/groups",
+      "/funds",
+      "/profile",
+      `/organizations/${orgId}/overview`,
+      `/organizations/${orgId}/departments`,
+      `/organizations/${orgId}/members`,
+      `/funds/${fundId}/overview`,
+      `/funds/${fundId}/members`,
+      `/funds/${fundId}/settings`,
+    ]) {
+      await pageA.goto(route);
+      const overflow = await pageA.evaluate(
+        () =>
+          document.documentElement.scrollWidth >
+          document.documentElement.clientWidth
+      );
+      expect(overflow, `Horizontal overflow on ${route}`).toBe(false);
+    }
+
+    // 6. Create Invitation for User B as MEMBER
+    const invRes = await ctxA.request.post(
+      `/api/v1/organizations/${orgId}/invitations`,
+      {
+        data: { roleCode: "MEMBER" },
+      }
+    );
+    expect(invRes.status()).toBe(201);
+    const invJson = (await invRes.json()) as {
+      data: { invitation: { inviteCode: string } };
+    };
+    const inviteCode = invJson.data.invitation.inviteCode;
+    expect(inviteCode).toMatch(/^KK-/);
+
+    // Context B: Invited Member
+    const ctxB = await browser.newContext({ baseURL });
+    const regB = await ctxB.request.post("/api/v1/auth/register", {
+      data: {
+        email: userBEmail,
+        password,
+        displayName: "สมาชิก B",
+      },
+    });
+    expect(regB.status()).toBe(201);
+
+    // User B accepts invite code
+    const acceptB = await ctxB.request.post(
+      `/api/v1/invitations/${encodeURIComponent(inviteCode)}/accept`
+    );
+    expect(acceptB.status()).toBe(200);
+
+    // User B CAN view the fund, but CANNOT edit the fund or create departments (MEMBER role)
+    const viewFundB = await ctxB.request.get(`/api/v1/funds/${fundId}`);
+    expect(viewFundB.status()).toBe(200);
+
+    const editFundB = await ctxB.request.patch(`/api/v1/funds/${fundId}`, {
+      data: { name: "พยายามแก้ชื่อโดยไม่มีสิทธิ์" },
+    });
+    expect(editFundB.status()).toBe(403);
+
+    const createDeptB = await ctxB.request.post(
+      `/api/v1/organizations/${orgId}/departments`,
+      {
+        data: { name: "แผนกเถื่อน", code: "BAD" },
+      }
+    );
+    expect(createDeptB.status()).toBe(403);
+
+    // Context C: Outsider from another tenant (Cross-Tenant IDOR verification)
+    const ctxC = await browser.newContext({ baseURL });
+    const regC = await ctxC.request.post("/api/v1/auth/register", {
+      data: {
+        email: userCEmail,
+        password,
+        displayName: "ผู้ใช้นอกองค์กร C",
+      },
+    });
+    expect(regC.status()).toBe(201);
+
+    // Outsider C MUST be rejected (403) on every Org A / Fund A resource
+    expect(
+      (await ctxC.request.get(`/api/v1/organizations/${orgId}`)).status()
+    ).toBe(403);
+    expect(
+      (await ctxC.request.patch(`/api/v1/organizations/${orgId}`, {
+        data: { name: "IDOR Attack" },
+      })).status()
+    ).toBe(403);
+    expect((await ctxC.request.get(`/api/v1/funds/${fundId}`)).status()).toBe(
+      403
+    );
+    expect(
+      (await ctxC.request.post("/api/v1/funds", {
+        data: {
+          organizationId: orgId,
+          code: "IDOR-1",
+          name: "Cross Tenant Fund",
+        },
+      })).status()
+    ).toBe(403);
+
+    // Invitation cannot be reused by User C
+    expect(
+      (
+        await ctxC.request.post(
+          `/api/v1/invitations/${encodeURIComponent(inviteCode)}/accept`
+        )
+      ).status()
+    ).toBe(409);
+
+    await ctxA.close();
+    await ctxB.close();
+    await ctxC.close();
+  });
+});

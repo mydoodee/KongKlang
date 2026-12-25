@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bell,
+  Building2,
   ChevronLeft,
   ChevronRight,
   Home,
@@ -36,29 +37,42 @@ export function DesktopSidebar({
   userEmail,
 }: DesktopSidebarProps) {
   const pathname = usePathname();
-  const isHome = pathname === "/dashboard";
 
-  const futureItems: Array<{
-    key: string;
-    label: string;
-    phase: string;
-    description: string;
-    Icon: typeof PiggyBank;
-  }> = [
+  const activeLinks = [
     {
-      key: "funds",
-      label: "กองกลาง",
-      phase: "Phase 1",
-      description:
-        "การสร้างกลุ่ม องค์กร และจัดการกองทุนจะเปิดใช้งานใน Phase 1",
-      Icon: PiggyBank,
+      href: "/dashboard",
+      label: "หน้าหลัก",
+      Icon: Home,
+      isActive: pathname === "/dashboard",
     },
+    {
+      href: "/funds",
+      label: "กองกลาง",
+      Icon: PiggyBank,
+      isActive: pathname.startsWith("/funds"),
+    },
+    {
+      href: "/groups",
+      label: "กลุ่มและองค์กร",
+      Icon: Building2,
+      isActive:
+        pathname.startsWith("/groups") || pathname.startsWith("/organizations"),
+    },
+    {
+      href: "/profile",
+      label: "โปรไฟล์",
+      Icon: User,
+      isActive: pathname.startsWith("/profile"),
+    },
+  ];
+
+  const futureItems = [
     {
       key: "add",
       label: "เพิ่มรายการ",
       phase: "Phase 2",
       description:
-        "การบันทึกเงินเข้า รายจ่าย และบัญชี Double-entry Ledger จะเปิดใช้งานใน Phase 2",
+        "การบันทึกเงินเข้า รายจ่าย แนบหลักฐาน และบัญชี Double-entry Ledger จะเปิดใช้งานใน Phase 2",
       Icon: PlusCircle,
     },
     {
@@ -68,14 +82,6 @@ export function DesktopSidebar({
       description:
         "ศูนย์แจ้งเตือน กิจกรรมล่าสุด และคำขออนุมัติจะเปิดใช้งานใน Phase 3",
       Icon: Bell,
-    },
-    {
-      key: "profile",
-      label: "โปรไฟล์",
-      phase: "Phase 1",
-      description:
-        "การแก้ไขโปรไฟล์และการตั้งค่ากลุ่ม/องค์กรจะเปิดใช้งานใน Phase 1",
-      Icon: User,
     },
   ];
 
@@ -104,24 +110,29 @@ export function DesktopSidebar({
       </div>
 
       <nav className="flex-1 space-y-1.5 p-3">
-        <Link
-          href="/dashboard"
-          className={cn(
-            "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
-            isHome
-              ? "bg-[#FBE8EF] text-[#382D32]"
-              : "text-[#82747A] hover:bg-[#FFF9FA] hover:text-[#382D32]",
-            collapsed && "justify-center px-0"
-          )}
-        >
-          <Home
+        {activeLinks.map(({ href, label, Icon, isActive }) => (
+          <Link
+            key={href}
+            href={href}
             className={cn(
-              "h-5 w-5 shrink-0",
-              isHome ? "text-[#D96C91]" : "text-[#82747A]"
+              "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+              isActive
+                ? "bg-[#FBE8EF] text-[#382D32]"
+                : "text-[#82747A] hover:bg-[#FFF9FA] hover:text-[#382D32]",
+              collapsed && "justify-center px-0"
             )}
-          />
-          {!collapsed ? <span>หน้าหลัก</span> : null}
-        </Link>
+          >
+            <Icon
+              className={cn(
+                "h-5 w-5 shrink-0",
+                isActive ? "text-[#D96C91]" : "text-[#82747A]"
+              )}
+            />
+            {!collapsed ? <span>{label}</span> : null}
+          </Link>
+        ))}
+
+        <div className="my-2 border-t border-[#F0E4E8]" />
 
         {futureItems.map(({ key, label, phase, description, Icon }) => (
           <button

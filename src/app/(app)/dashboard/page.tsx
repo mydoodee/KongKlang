@@ -1,7 +1,19 @@
 import type { Metadata } from "next";
-import { CheckCircle2, Clock, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  Clock,
+  PiggyBank,
+  Plus,
+  Users,
+} from "lucide-react";
+import { DashboardFundSwitcher } from "@/components/dashboard/dashboard-fund-switcher";
+import { JoinByCodeCard } from "@/components/organizations/join-by-code-card";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -10,8 +22,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { StateView } from "@/components/ui/state-view";
-import { formatDateTime } from "@/lib/utils";
+import { ORG_TYPE_LABELS } from "@/lib/formatters";
 import { requirePageUser } from "@/modules/auth/auth.guard";
+import { createFundsService } from "@/modules/funds/funds.service";
+import { createOrganizationsService } from "@/modules/organizations/organizations.service";
 
 export const metadata: Metadata = {
   title: "หน้าหลัก",
@@ -21,9 +35,21 @@ export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   const user = await requirePageUser();
+  const orgService = createOrganizationsService();
+  const fundsService = createFundsService();
+
+  const [orgs, funds] = await Promise.all([
+    orgService.listUserOrganizations(user.id),
+    fundsService.listUserFunds(user.id),
+  ]);
+
+  const canCreateAnyFund = orgs.some(
+    (o) => o.myRoleCode === "ORG_OWNER" || o.myRoleCode === "ORG_ADMIN"
+  );
 
   return (
     <div className="space-y-6">
+      {/* Greeting Header */}
       <section className="rounded-2xl border border-[#F0E4E8] bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -50,47 +76,140 @@ export default async function DashboardPage() {
 
         {!user.emailVerified ? (
           <Alert variant="warning" className="mt-4">
-            อีเมลของคุณยังไม่ได้รับการยืนยัน กรุณาตรวจสอบลิงก์ยืนยันอีเมลเพื่อความปลอดภัยของบัญชี
+            อีเมลของคุณยังไม่ได้รับการยืนยัน — สามารถกดส่งอีเมลยืนยันซ้ำได้ที่หน้า{" "}
+            <Link href="/profile" className="font-semibold underline">
+              โปรไฟล์
+            </Link>
           </Alert>
         ) : null}
+
+        <div className="mt-5 flex flex-wrap gap-2.5">
+          <Link href="/groups/new">
+            <Button size="md">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              สร้างกลุ่มใหม่
+            </Button>
+          </Link>
+          <Link href="/organizations/new">
+            <Button variant="secondary" size="md">
+              <Building2 className="h-4 w-4" aria-hidden="true" />
+              สร้างองค์กร
+            </Button>
+          </Link>
+          {canCreateAnyFund ? (
+            <Link href="/funds/new">
+              <Button variant="outline" size="md">
+                <PiggyBank className="h-4 w-4" aria-hidden="true" />
+                สร้างกองกลาง
+              </Button>
+            </Link>
+          ) : null}
+        </div>
       </section>
 
-      <StateView
-        kind="empty"
-        title="ยังไม่มีกองกลางในบัญชีของคุณ"
-        description="ระบบพื้นฐาน (Phase 0) พร้อมใช้งานแล้ว ฟีเจอร์สร้างกลุ่ม องค์กร เชิญสมาชิก และกองทุนจะเปิดใช้งานใน Phase 1"
-      />
+      {/* Onboarding if user has no groups/orgs yet */}
+      {orgs.length === 0 ? (
+        <div className="grid gap-5 lg:grid-cols-2">
+          <StateView
+            kind="empty"
+            title="เริ่มต้นสร้างกลุ่มหรือองค์กรแรกของคุณ"
+            description="สร้างกลุ่มเพื่อน ทริปท่องเที่ยว ครอบครัว หรือองค์กร เพื่อตั้งกองกลางและเชิญสมาชิกมาร่วมตรวจสอบได้อย่างโปร่งใส"
+            action={
+              <div className="flex flex-wrap justify-center gap-2.5">
+                <Link href="/groups/new">
+                  <Button size="lg">สร้างกลุ่มแรก</Button>
+                </Link>
+                <Link href="/organizations/new">
+                  <Button variant="secondary" size="lg">
+                    สร้างองค์กร
+                  </Button>
+                </Link>
+              </div>
+            }
+          />
+          <JoinByCodeCard />
+        </div>
+      ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ShieldCheck
-              className="h-5 w-5 text-[#D96C91]"
-              aria-hidden="true"
-            />
-            สถานะบัญชีและระบบพื้นฐาน
-          </CardTitle>
-          <CardDescription>
-            ข้อมูลบัญชีจริงจาก Neon PostgreSQL (Phase 0 — Foundation)
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <dl className="grid gap-3 text-sm sm:grid-cols-2">
-            <div className="rounded-xl bg-[#FFF9FA] p-3 border border-[#F0E4E8]">
-              <dt className="text-xs text-[#82747A]">ภาษา / เขตเวลา</dt>
-              <dd className="mt-1 font-medium text-[#382D32]">
-                {user.locale.toUpperCase()} · {user.timezone}
-              </dd>
-            </div>
-            <div className="rounded-xl bg-[#FFF9FA] p-3 border border-[#F0E4E8]">
-              <dt className="text-xs text-[#82747A]">สร้างบัญชีเมื่อ</dt>
-              <dd className="mt-1 font-medium text-[#382D32]">
-                {formatDateTime(user.createdAt, "th", user.timezone)}
-              </dd>
-            </div>
-          </dl>
-        </CardContent>
-      </Card>
+      {/* Selected Fund Balance Card (never sums multiple funds into one figure) */}
+      {funds.length > 0 ? (
+        <DashboardFundSwitcher funds={funds} />
+      ) : orgs.length > 0 ? (
+        <StateView
+          kind="empty"
+          title="ยังไม่มีกองกลางในกลุ่มของคุณ"
+          description="สร้างกองกลางเพื่อเริ่มกำหนดโหมดการบริหารเงิน นโยบายการอนุมัติ และเชิญสมาชิกเข้าร่วม"
+          action={
+            canCreateAnyFund ? (
+              <Link href="/funds/new">
+                <Button size="lg">สร้างกองกลางแรก</Button>
+              </Link>
+            ) : undefined
+          }
+        />
+      ) : null}
+
+      {/* Groups & Organizations List */}
+      {orgs.length > 0 ? (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-semibold text-[#382D32]">
+              กลุ่มและองค์กรของคุณ ({orgs.length})
+            </h2>
+            <Link
+              href="/groups"
+              className="text-sm font-medium text-[#D96C91] hover:text-[#C85B80]"
+            >
+              ดูทั้งหมด
+            </Link>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {orgs.slice(0, 4).map((org) => {
+              const href =
+                org.type === "ORGANIZATION"
+                  ? `/organizations/${org.id}/overview`
+                  : `/groups/${org.id}`;
+              return (
+                <Link key={org.id} href={href} className="block group">
+                  <Card className="h-full transition-colors group-hover:border-[#D96C91]/50">
+                    <CardHeader className="pb-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <CardTitle className="text-base group-hover:text-[#D96C91]">
+                          {org.name}
+                        </CardTitle>
+                        <Badge variant="primary">{org.myRoleLabel}</Badge>
+                      </div>
+                      <CardDescription>
+                        {ORG_TYPE_LABELS[org.type] ?? org.type}
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex items-center justify-between pt-1 text-xs text-[#82747A]">
+                      <div className="flex items-center gap-3">
+                        <span className="inline-flex items-center gap-1">
+                          <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                          {org.memberCount} คน
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <PiggyBank
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                          {org.fundCount} กองทุน
+                        </span>
+                      </div>
+                      <ArrowRight
+                        className="h-4 w-4 text-[#D96C91]"
+                        aria-hidden="true"
+                      />
+                    </CardContent>
+                  </Card>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

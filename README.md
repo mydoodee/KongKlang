@@ -8,12 +8,16 @@
 
 ## สถานะการพัฒนาปัจจุบัน
 
-- **Phase 0 — Foundation** (กำลังดำเนินการ / เสร็จสมบูรณ์ตามแผน)
-  - Next.js (App Router) + TypeScript (Strict mode, ห้ามใช้ `any`)
-  - Design System สีชมพูอบอุ่น (`#D96C91` / `#FFF9FA`) + ฟอนต์ `Anuphan` + Mobile-first Responsive Shell
-  - Neon PostgreSQL + Drizzle ORM + Initial Migration (`users`, `user_profiles`, `auth_sessions`, `auth_tokens`, `audit_logs`, `idempotency_keys`)
-  - Database-backed Session Authentication (Register, Login, Logout, Email Verification, Forgot/Reset Password)
-  - Structured JSON Logger พร้อม Redaction ข้อมูลลับ, Standardized Error Handling และ `GET /api/health`
+- **Phase 0 — Foundation** ✅ เสร็จสมบูรณ์
+- **Phase 1 — Group & Fund** ✅ เสร็จสมบูรณ์
+  - User Profile + ส่งอีเมลยืนยันซ้ำ (Resend verified domain `kongklang.growkub.com`)
+  - Group / Organization & Departments (Multi-tenant isolation)
+  - Membership, Invitations (ลิงก์เชิญ + รหัสเชิญ `KK-XXXXXX`) และ RBAC 9 บทบาท
+  - Fund Management (`funds`, `fund_policies`, `fund_members`, `fund_accounts`) และ Mobile Dashboard
+
+เอกสารเพิ่มเติม:
+- [Permission Matrix](./docs/PERMISSION_MATRIX.md)
+- [ER Diagram](./docs/ER_DIAGRAM.md)
 
 ---
 
