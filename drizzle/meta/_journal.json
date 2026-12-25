@@ -36,6 +36,13 @@
       "when": 1798179165504,
       "tag": "0004_phase4_reports_closing",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798184555760,
+      "tag": "0005_receiving_bank_account",
+      "breakpoints": true
     }
   ]
 }

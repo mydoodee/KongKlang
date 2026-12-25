@@ -11,6 +11,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import { ReceivingAccountCard } from "@/components/funds/receiving-account-card";
 import { SectionSubNav } from "@/components/layout/section-subnav";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -126,6 +127,15 @@ export default async function FundOverviewPage({
         </Alert>
       ) : null}
 
+      {/* Receiving Middleman Bank Account */}
+      <ReceivingAccountCard
+        fundId={fund.id}
+        bankName={fund.receivingBankName}
+        accountNo={fund.receivingAccountNo}
+        accountName={fund.receivingAccountName}
+        canEdit={fund.permissions.canUpdateFund}
+      />
+
       {/* Confirmed Balance Card */}
       <Card>
         <CardContent className="p-5 sm:p-6">
@@ -138,13 +148,13 @@ export default async function FundOverviewPage({
 
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-xl border border-[#F0E4E8] bg-[#FFF9FA] p-3">
-              <p className="text-xs text-[#82747A]">เงินเข้าทั้งหมด</p>
+              <p className="text-xs text-[#82747A]">รับทั้งหมด</p>
               <p className="mt-1 font-semibold text-[#39866A] tabular-nums">
                 +{formatCurrency(fund.totalConfirmedIn, fund.currency)}
               </p>
             </div>
             <div className="rounded-xl border border-[#F0E4E8] bg-[#FFF9FA] p-3">
-              <p className="text-xs text-[#82747A]">เงินออกทั้งหมด</p>
+              <p className="text-xs text-[#82747A]">จ่ายทั้งหมด</p>
               <p className="mt-1 font-semibold text-[#C65C64] tabular-nums">
                 -{formatCurrency(fund.totalConfirmedOut, fund.currency)}
               </p>
@@ -210,13 +220,13 @@ export default async function FundOverviewPage({
                   className="bg-[#39866A] hover:bg-[#2F7058] shadow-none"
                 >
                   <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
-                  เงินเข้า / อัปโหลดสลิป
+                  รับ / อัปโหลดสลิป
                 </Button>
               </Link>
               <Link href={`/funds/${fund.id}/expenses`}>
                 <Button variant="danger" size="md">
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  เงินออก / สแกนสลิปจ่าย
+                  จ่าย / สแกนสลิป
                 </Button>
               </Link>
               <Link href={`/funds/${fund.id}/reports`}>

@@ -170,8 +170,8 @@ export function SlipScannerDropzone({
           <p className="flex items-center gap-1.5 text-sm font-semibold text-[#382D32]">
             <ScanLine className="h-4 w-4 text-[#D96C91]" aria-hidden="true" />
             {mode === "INCOME"
-              ? "อัปโหลดสลิปโอนเงินเข้า (ตรวจสอบสลิปอัตโนมัติ)"
-              : "อัปโหลดสลิปโอนจ่าย / ใบเสร็จ (ดึงยอดลงบันทึกจ่ายอัตโนมัติ)"}
+              ? "อัปโหลดสลิปรายการรับ (ตรวจสอบสลิปอัตโนมัติ)"
+              : "อัปโหลดสลิปจ่าย / ใบเสร็จ (ดึงยอดลงบันทึกจ่ายอัตโนมัติ)"}
           </p>
           <p className="text-xs text-[#82747A]">
             รองรับ JPEG, PNG, WebP, PDF สูงสุด 5 MB — ตรวจ QR สลิปธนาคารไทยและดึงยอดให้อัตโนมัติ
@@ -227,6 +227,12 @@ export function SlipScannerDropzone({
             {activeResult.referenceNo ? (
               <Badge variant="neutral">Ref: {activeResult.referenceNo}</Badge>
             ) : null}
+            {activeResult.recipientMatched === true ? (
+              <Badge variant="success">
+                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                ผู้รับตรงบัญชีกลาง
+              </Badge>
+            ) : null}
           </div>
 
           <p className="text-xs font-medium text-[#382D32]">
@@ -265,6 +271,10 @@ export function SlipScannerDropzone({
                 </p>
               ) : null}
             </div>
+          ) : null}
+
+          {activeResult.recipientWarning ? (
+            <Alert variant="warning">{activeResult.recipientWarning}</Alert>
           ) : null}
 
           {activeResult.aiError ? (

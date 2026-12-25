@@ -112,6 +112,27 @@ export const createFundSchema = z.object({
   targetAmount: optionalDecimalAmountSchema.optional(),
   startDate: optionalDateSchema,
   endDate: optionalDateSchema,
+  receivingBankName: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  receivingAccountNo: z
+    .string()
+    .trim()
+    .max(64)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  receivingAccountName: z
+    .string()
+    .trim()
+    .max(160)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
   status: z.enum(["DRAFT", "ACTIVE"]).default("ACTIVE"),
   policy: fundPolicyInputSchema.optional(),
 });
@@ -137,6 +158,27 @@ export const updateFundSchema = z.object({
   targetAmount: optionalDecimalAmountSchema.optional(),
   startDate: optionalDateSchema,
   endDate: optionalDateSchema,
+  receivingBankName: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  receivingAccountNo: z
+    .string()
+    .trim()
+    .max(64)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  receivingAccountName: z
+    .string()
+    .trim()
+    .max(160)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
   status: fundStatusSchema.optional(),
   policy: fundPolicyInputSchema.optional(),
 });

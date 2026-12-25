@@ -142,6 +142,27 @@ export const createGroupWithFundSchema = z
     targetAmount: optionalMoneySchema,
     startDate: optionalDateOnlySchema,
     endDate: optionalDateOnlySchema,
+    receivingBankName: z
+      .string()
+      .trim()
+      .max(100)
+      .optional()
+      .nullable()
+      .transform((v) => (v && v.length > 0 ? v : null)),
+    receivingAccountNo: z
+      .string()
+      .trim()
+      .max(64)
+      .optional()
+      .nullable()
+      .transform((v) => (v && v.length > 0 ? v : null)),
+    receivingAccountName: z
+      .string()
+      .trim()
+      .max(160)
+      .optional()
+      .nullable()
+      .transform((v) => (v && v.length > 0 ? v : null)),
   })
   .refine(
     (data) => !data.startDate || !data.endDate || data.startDate <= data.endDate,

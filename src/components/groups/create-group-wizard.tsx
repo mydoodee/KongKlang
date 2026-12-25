@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Calendar, PiggyBank, Sparkles, Target } from "lucide-react";
+import { Calendar, Landmark, PiggyBank, Sparkles, Target } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,9 @@ export function CreateGroupWizard() {
   const [targetAmount, setTargetAmount] = React.useState("");
   const [startDate, setStartDate] = React.useState("");
   const [endDate, setEndDate] = React.useState("");
+  const [receivingBankName, setReceivingBankName] = React.useState("");
+  const [receivingAccountNo, setReceivingAccountNo] = React.useState("");
+  const [receivingAccountName, setReceivingAccountName] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -49,6 +52,9 @@ export function CreateGroupWizard() {
           targetAmount: targetAmount || null,
           startDate: startDate || null,
           endDate: endDate || null,
+          receivingBankName: receivingBankName || null,
+          receivingAccountNo: receivingAccountNo || null,
+          receivingAccountName: receivingAccountName || null,
         }),
       });
       const json = (await res.json()) as {
@@ -155,6 +161,48 @@ export function CreateGroupWizard() {
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-3 rounded-2xl border border-[#F0E4E8] bg-[#FFF9FA] p-4">
+        <div className="space-y-0.5">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-[#382D32]">
+            <Landmark className="h-4 w-4 text-[#D96C91]" aria-hidden="true" />
+            บัญชีรับโอนกองกลาง (กรณีใช้บัญชีผู้สร้างเป็นคนกลาง — ไม่บังคับ)
+          </p>
+          <p className="text-xs text-[#82747A]">
+            แสดงให้สมาชิกคัดลอกโอนเงินในแท็บ &ldquo;รับ&rdquo; และช่วยตรวจชื่อผู้รับบนสลิปอัตโนมัติ
+          </p>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="group-recv-bank">ธนาคาร / พร้อมเพย์</Label>
+            <Input
+              id="group-recv-bank"
+              placeholder="เช่น ธนาคารกสิกรไทย (KBank), พร้อมเพย์"
+              value={receivingBankName}
+              onChange={(e) => setReceivingBankName(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="group-recv-no">เลขที่บัญชี / เบอร์พร้อมเพย์</Label>
+            <Input
+              id="group-recv-no"
+              placeholder="เช่น 123-4-56789-0 หรือ 081-234-5678"
+              value={receivingAccountNo}
+              onChange={(e) => setReceivingAccountNo(e.target.value)}
+            />
+          </div>
+        </div>
+        <div>
+          <Label htmlFor="group-recv-name">ชื่อบัญชี (เจ้าของบัญชีกลาง)</Label>
+          <Input
+            id="group-recv-name"
+            placeholder="เช่น นายปีเตอร์ ใจดี"
+            value={receivingAccountName}
+            onChange={(e) => setReceivingAccountName(e.target.value)}
           />
         </div>
       </div>

@@ -199,7 +199,7 @@ export function ContributionForm({
         </div>
 
         <div>
-          <Label htmlFor="contrib-type">ประเภทเงินเข้า</Label>
+          <Label htmlFor="contrib-type">ประเภทรายการรับ</Label>
           <Select
             id="contrib-type"
             value={type}
@@ -291,8 +291,8 @@ export function ContributionForm({
         {submitting
           ? "กำลังบันทึก..."
           : mode === "DIRECT_CONFIRM"
-            ? "บันทึกเงินเข้ากองกลาง"
-            : "ส่งคำขอแจ้งโอนเงิน"}
+            ? "บันทึกรับเข้ากองกลาง"
+            : "ส่งคำขอแจ้งโอน"}
       </Button>
     </form>
   );

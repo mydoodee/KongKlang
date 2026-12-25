@@ -86,13 +86,13 @@ export function DashboardFundSwitcher({ funds }: { funds: FundSummaryDTO[] }) {
 
         <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
           <div className="rounded-xl border border-[#F0E4E8] p-3">
-            <p className="text-xs text-[#82747A]">เงินเข้า (ยืนยันแล้ว)</p>
+            <p className="text-xs text-[#82747A]">ยอดรับ (ยืนยันแล้ว)</p>
             <p className="mt-1 font-semibold text-[#39866A] tabular-nums">
               +{formatCurrency(activeFund.totalConfirmedIn, activeFund.currency)}
             </p>
           </div>
           <div className="rounded-xl border border-[#F0E4E8] p-3">
-            <p className="text-xs text-[#82747A]">เงินออก (ยืนยันแล้ว)</p>
+            <p className="text-xs text-[#82747A]">ยอดจ่าย (ยืนยันแล้ว)</p>
             <p className="mt-1 font-semibold text-[#C65C64] tabular-nums">
               -{formatCurrency(activeFund.totalConfirmedOut, activeFund.currency)}
             </p>
@@ -125,13 +125,13 @@ export function DashboardFundSwitcher({ funds }: { funds: FundSummaryDTO[] }) {
                     className="bg-[#39866A] hover:bg-[#2F7058] shadow-none"
                   >
                     <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
-                    เงินเข้า
+                    รับ
                   </Button>
                 </Link>
                 <Link href={`/funds/${activeFund.id}/expenses`}>
                   <Button variant="danger" size="md">
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                    เงินออก
+                    จ่าย
                   </Button>
                 </Link>
               </>

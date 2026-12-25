@@ -67,6 +67,9 @@ export interface FundSummaryDTO {
   pendingExpenseCount: number;
   startDate: string | null;
   endDate: string | null;
+  receivingBankName: string | null;
+  receivingAccountNo: string | null;
+  receivingAccountName: string | null;
   status: "DRAFT" | "ACTIVE" | "FROZEN" | "CLOSED" | "ARCHIVED";
   myRoleCode: RoleCode;
   myRoleLabel: string;
@@ -265,6 +268,9 @@ export class FundsService {
         pendingExpenseCount: bal?.pendingExpenseCount ?? 0,
         startDate: row.fund.startDate,
         endDate: row.fund.endDate,
+        receivingBankName: row.fund.receivingBankName,
+        receivingAccountNo: row.fund.receivingAccountNo,
+        receivingAccountName: row.fund.receivingAccountName,
         status: row.fund.status,
         myRoleCode: effectiveRole,
         myRoleLabel: getRoleThaiLabel(effectiveRole),
@@ -367,6 +373,9 @@ export class FundsService {
       pendingExpenseCount: bal?.pendingExpenseCount ?? 0,
       startDate: row.fund.startDate,
       endDate: row.fund.endDate,
+      receivingBankName: row.fund.receivingBankName,
+      receivingAccountNo: row.fund.receivingAccountNo,
+      receivingAccountName: row.fund.receivingAccountName,
       status: row.fund.status,
       myRoleCode: effectiveRole,
       myRoleLabel: getRoleThaiLabel(effectiveRole),
@@ -489,6 +498,9 @@ export class FundsService {
           targetAmount: input.targetAmount ?? null,
           startDate: input.startDate ?? null,
           endDate: input.endDate ?? null,
+          receivingBankName: input.receivingBankName ?? null,
+          receivingAccountNo: input.receivingAccountNo ?? null,
+          receivingAccountName: input.receivingAccountName ?? null,
           status: input.status,
           ownerUserId: actorUserId,
           createdBy: actorUserId,
@@ -648,6 +660,18 @@ export class FundsService {
               : before.targetAmount,
           startDate: nextStart,
           endDate: nextEnd,
+          receivingBankName:
+            input.receivingBankName !== undefined
+              ? input.receivingBankName
+              : before.receivingBankName,
+          receivingAccountNo:
+            input.receivingAccountNo !== undefined
+              ? input.receivingAccountNo
+              : before.receivingAccountNo,
+          receivingAccountName:
+            input.receivingAccountName !== undefined
+              ? input.receivingAccountName
+              : before.receivingAccountName,
           status: input.status ?? before.status,
           updatedAt: now,
         })

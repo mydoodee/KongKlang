@@ -425,8 +425,8 @@ export function ExpenseForm({
         {submitting
           ? "กำลังบันทึก..."
           : fundingSource === "OUT_OF_POCKET"
-            ? "บันทึกรายจ่ายหารร่วม"
-            : "บันทึกรายจ่าย"}
+            ? "บันทึกจ่ายหารร่วม"
+            : "บันทึกจ่าย"}
       </Button>
     </form>
   );

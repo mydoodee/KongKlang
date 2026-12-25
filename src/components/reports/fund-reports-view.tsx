@@ -167,7 +167,7 @@ export function FundReportsView({
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-[#82747A]">เงินเข้า (ช่วงที่เลือก)</p>
+            <p className="text-xs text-[#82747A]">ยอดรับ (ช่วงที่เลือก)</p>
             <p className="mt-1 text-xl font-bold text-[#39866A] tabular-nums">
               +{formatCurrency(report.summary.periodIn, report.fund.currency)}
             </p>
@@ -178,7 +178,7 @@ export function FundReportsView({
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-[#82747A]">เงินออก (ช่วงที่เลือก)</p>
+            <p className="text-xs text-[#82747A]">ยอดจ่าย (ช่วงที่เลือก)</p>
             <p className="mt-1 text-xl font-bold text-[#C65C64] tabular-nums">
               -{formatCurrency(report.summary.periodOut, report.fund.currency)}
             </p>

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowDownLeft, ArrowRight, RotateCcw } from "lucide-react";
 import { ContributionForm } from "@/components/financial/contribution-form";
 import { PendingContributionsList } from "@/components/financial/pending-contributions-list";
+import { ReceivingAccountCard } from "@/components/funds/receiving-account-card";
 import { SectionSubNav } from "@/components/layout/section-subnav";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +29,7 @@ import {
 } from "@/modules/memberships/rbac.constants";
 
 export const metadata: Metadata = {
-  title: "เงินเข้ากองกลาง",
+  title: "รับเข้ากองกลาง",
 };
 
 export const dynamic = "force-dynamic";
@@ -73,7 +74,7 @@ export default async function FundIncomePage({
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold text-[#382D32]">
-              เงินเข้า — {fund.name}
+              รับ — {fund.name}
             </h1>
             <Badge variant={isClosed ? "neutral" : "success"}>
               {FUND_STATUS_LABELS[fund.status] ?? fund.status}
@@ -83,11 +84,20 @@ export default async function FundIncomePage({
         <SectionSubNav items={navItems} />
       </div>
 
+      {/* Receiving Middleman Bank Account */}
+      <ReceivingAccountCard
+        fundId={fund.id}
+        bankName={fund.receivingBankName}
+        accountNo={fund.receivingAccountNo}
+        accountName={fund.receivingAccountName}
+        canEdit={fund.permissions.canUpdateFund}
+      />
+
       {/* Summary Strip */}
       <div className="grid grid-cols-2 gap-3">
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-[#82747A]">เงินเข้ายืนยันแล้วทั้งหมด</p>
+            <p className="text-xs text-[#82747A]">ยอดรับยืนยันแล้วทั้งหมด</p>
             <p className="mt-1 text-2xl font-bold text-[#39866A] tabular-nums">
               +{formatCurrency(fund.totalConfirmedIn, fund.currency)}
             </p>
@@ -125,11 +135,11 @@ export default async function FundIncomePage({
                 aria-hidden="true"
               />
               {fund.permissions.canRecordContribution
-                ? "บันทึกเงินเข้ากองกลาง"
-                : "แจ้งโอนเงินเข้ากองกลาง"}
+                ? "บันทึกรับเข้ากองกลาง"
+                : "แจ้งโอนเข้ากองกลาง"}
             </CardTitle>
             <CardDescription>
-              อัปโหลดสลิปเพื่อตรวจสอบและดึงจำนวนเงินอัตโนมัติ หรือกรอกยอดด้วยตนเอง
+              อัปโหลดสลิปเพื่อตรวจสอบบัญชีผู้รับและดึงจำนวนเงินอัตโนมัติ หรือกรอกยอดด้วยตนเอง
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -146,14 +156,14 @@ export default async function FundIncomePage({
       {/* Income History */}
       <section className="space-y-3">
         <h2 className="text-base font-semibold text-[#382D32]">
-          ประวัติเงินเข้าที่ยืนยันแล้ว ({incomeTransactions.length})
+          ประวัติรายการรับที่ยืนยันแล้ว ({incomeTransactions.length})
         </h2>
 
         {incomeTransactions.length === 0 ? (
           <StateView
             kind="empty"
-            title="ยังไม่มีรายการเงินเข้า"
-            description="อัปโหลดสลิปหรือบันทึกเงินเข้ากองกลางรายการแรกจากแบบฟอร์มด้านบน"
+            title="ยังไม่มีรายการรับ"
+            description="อัปโหลดสลิปหรือบันทึกรับเข้ากองกลางรายการแรกจากแบบฟอร์มด้านบน"
           />
         ) : (
           <div className="space-y-2.5">

@@ -1,6 +1,6 @@
 import { and, eq, ilike, or } from "drizzle-orm";
 import { getDb, type Database } from "@/db";
-import { contributions, expenses } from "@/db/schema";
+import { contributions, expenses, funds } from "@/db/schema";
 import { logger } from "@/lib/logger";
 import {
   parseThaiSlipQrPayload,
@@ -21,6 +21,8 @@ export interface ParsedSlipResultDTO {
   isLikelySlip: boolean;
   duplicateDetected: boolean;
   duplicateWarning: string | null;
+  recipientMatched: boolean | null;
+  recipientWarning: string | null;
   amount: string | null;
   bankName: string | null;
   senderName: string | null;
@@ -357,6 +359,44 @@ export class SlipParserService {
       }
     }
 
+    // Check if INCOME slip recipient matches the group's configured receiving account (when set)
+    let recipientMatched: boolean | null = null;
+    let recipientWarning: string | null = null;
+    if (params.mode === "INCOME") {
+      const fundRows = await this.db
+        .select({
+          receivingAccountName: funds.receivingAccountName,
+          receivingAccountNo: funds.receivingAccountNo,
+        })
+        .from(funds)
+        .where(eq(funds.id, params.fundId))
+        .limit(1);
+      const configuredName = fundRows[0]?.receivingAccountName?.trim() ?? null;
+      if (configuredName && recipientName) {
+        const cleanConfigured = configuredName
+          .toLowerCase()
+          .replace(/^(นาย|นางสาว|นาง|น\.ส\.|mr\.?|mrs\.?|ms\.?)\s*/i, "")
+          .replace(/\s+/g, " ")
+          .trim();
+        const cleanRecipient = recipientName
+          .toLowerCase()
+          .replace(/^(นาย|นางสาว|นาง|น\.ส\.|mr\.?|mrs\.?|ms\.?)\s*/i, "")
+          .replace(/\s+/g, " ")
+          .trim();
+        const tokens = cleanConfigured
+          .split(" ")
+          .filter((t) => t.length >= 2);
+        const matched =
+          cleanRecipient.includes(cleanConfigured) ||
+          cleanConfigured.includes(cleanRecipient) ||
+          (tokens.length > 0 && tokens.some((t) => cleanRecipient.includes(t)));
+        recipientMatched = matched;
+        if (!matched) {
+          recipientWarning = `ชื่อผู้รับบนสลิป (${recipientName}) อาจไม่ตรงกับบัญชีรับโอนที่ตั้งไว้ (${configuredName}) กรุณาตรวจสอบ`;
+        }
+      }
+    }
+
     const qrVerified = Boolean(qrParsed?.isVerifiedThaiSlipQr);
     const aiParsed = Boolean(aiData);
     const isLikelySlip =
@@ -386,6 +426,8 @@ export class SlipParserService {
       isLikelySlip,
       duplicateDetected,
       duplicateWarning,
+      recipientMatched,
+      recipientWarning,
       amount,
       bankName,
       senderName,

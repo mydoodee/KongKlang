@@ -39,6 +39,9 @@ test.describe("Simplified Group-First Flow & Slip Scanner", () => {
     await page.getByLabel(/เป้าหมาย \/ งบประมาณ/).fill("10000");
     await page.getByLabel(/วันที่เริ่มต้น/).fill("2026-12-26");
     await page.getByLabel(/วันที่สิ้นสุด/).fill("2026-12-28");
+    await page.getByLabel("ธนาคาร / พร้อมเพย์").fill("ธนาคารกสิกรไทย (KBank)");
+    await page.getByLabel("เลขที่บัญชี / เบอร์พร้อมเพย์").fill("123-4-56789-0");
+    await page.getByLabel("ชื่อบัญชี (เจ้าของบัญชีกลาง)").fill("นายปีเตอร์ ใจดี");
     await page
       .getByRole("button", { name: "สร้างกลุ่มและเริ่มใช้งาน" })
       .click();
@@ -46,11 +49,13 @@ test.describe("Simplified Group-First Flow & Slip Scanner", () => {
     await expect(page).toHaveURL(/\/funds\/[^/]+\/overview$/);
     const fundId = page.url().split("/funds/")[1]!.split("/")[0]!;
 
-    // Verify initial fund balance (3,000.00) and dates appear immediately on Overview
+    // Verify initial fund balance (3,000.00), receiving bank account, and รับ/จ่าย tabs appear on Overview
     await expect(page.getByText("฿3,000.00").first()).toBeVisible();
+    await expect(page.getByText("123-4-56789-0")).toBeVisible();
+    await expect(page.getByText("นายปีเตอร์ ใจดี")).toBeVisible();
     await expect(page.getByText(/2026-12-26/).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: "เงินเข้า", exact: true }).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: "เงินออก", exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "รับ", exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "จ่าย", exact: true }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "สรุปยอด", exact: true }).first()).toBeVisible();
 
     // 2. Test Slip Parse API with Thai Bank Slip Mini-QR payload (KBank 004)
@@ -84,8 +89,9 @@ test.describe("Simplified Group-First Flow & Slip Scanner", () => {
     expect(parseJson.data.parsed.bankName).toContain("กสิกรไทย");
     expect(parseJson.data.parsed.referenceNo).toBe("20261225998877");
 
-    // 3. Separate Money-In Tab (/income) — zero horizontal overflow + record 1000.00
+    // 3. Separate Money-In Tab (/income) — zero horizontal overflow + receiving bank visible + record 1000.00
     await page.goto(`/funds/${fundId}/income`);
+    await expect(page.getByText("123-4-56789-0")).toBeVisible();
     const incomeOverflow = await page.evaluate(
       () =>
         document.documentElement.scrollWidth >
@@ -95,7 +101,7 @@ test.describe("Simplified Group-First Flow & Slip Scanner", () => {
 
     await page.getByLabel("จำนวนเงิน (บาท)").fill("1000");
     await page
-      .getByRole("button", { name: "บันทึกเงินเข้ากองกลาง" })
+      .getByRole("button", { name: "บันทึกรับเข้ากองกลาง" })
       .click();
     await expect(page.getByText(/บันทึกและยืนยันเงินเข้าเรียบร้อย/)).toBeVisible();
 
@@ -110,7 +116,7 @@ test.describe("Simplified Group-First Flow & Slip Scanner", () => {
 
     await page.getByLabel("จำนวนเงินรวม (บาท)").fill("500");
     await page.getByLabel("รายละเอียดรายจ่าย").fill("ค่ากาแฟและขนม");
-    await page.getByRole("button", { name: "บันทึกรายจ่าย" }).click();
+    await page.getByRole("button", { name: "บันทึกจ่าย", exact: true }).click();
     await expect(
       page.getByText(/บันทึกรายจ่ายและลงสมุดบัญชีเรียบร้อย/)
     ).toBeVisible();

@@ -50,6 +50,15 @@ export function FundForm({
   );
   const [startDate, setStartDate] = React.useState(fund?.startDate ?? "");
   const [endDate, setEndDate] = React.useState(fund?.endDate ?? "");
+  const [receivingBankName, setReceivingBankName] = React.useState(
+    fund?.receivingBankName ?? ""
+  );
+  const [receivingAccountNo, setReceivingAccountNo] = React.useState(
+    fund?.receivingAccountNo ?? ""
+  );
+  const [receivingAccountName, setReceivingAccountName] = React.useState(
+    fund?.receivingAccountName ?? ""
+  );
   const [submitting, setSubmitting] = React.useState(false);
   const [message, setMessage] = React.useState<{
     type: "success" | "danger";
@@ -80,6 +89,9 @@ export function FundForm({
               targetAmount: targetAmount || null,
               startDate: startDate || null,
               endDate: endDate || null,
+              receivingBankName: receivingBankName || null,
+              receivingAccountNo: receivingAccountNo || null,
+              receivingAccountName: receivingAccountName || null,
               status: "ACTIVE" as const,
               policy: {
                 approvalMode: "NONE" as const,
@@ -98,6 +110,9 @@ export function FundForm({
               targetAmount: targetAmount || null,
               startDate: startDate || null,
               endDate: endDate || null,
+              receivingBankName: receivingBankName || null,
+              receivingAccountNo: receivingAccountNo || null,
+              receivingAccountName: receivingAccountName || null,
             };
 
       const res = await fetch(endpoint, {
@@ -244,6 +259,46 @@ export function FundForm({
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-3 rounded-2xl border border-[#F0E4E8] bg-[#FFF9FA] p-4">
+        <div className="space-y-0.5">
+          <p className="text-sm font-semibold text-[#382D32]">
+            บัญชีรับโอนกองกลาง (กรณีใช้บัญชีผู้สร้างเป็นคนกลาง)
+          </p>
+          <p className="text-xs text-[#82747A]">
+            สมาชิกจะเห็นเลขบัญชีนี้ในหน้าภาพรวมและแท็บ &ldquo;รับ&rdquo; และระบบจะช่วยตรวจชื่อผู้รับจากสลิปให้
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="fund-recv-bank">ธนาคาร / พร้อมเพย์</Label>
+            <Input
+              id="fund-recv-bank"
+              placeholder="เช่น ธนาคารกสิกรไทย (KBank), พร้อมเพย์"
+              value={receivingBankName}
+              onChange={(e) => setReceivingBankName(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="fund-recv-no">เลขที่บัญชี / เบอร์พร้อมเพย์</Label>
+            <Input
+              id="fund-recv-no"
+              placeholder="เช่น 123-4-56789-0 หรือ 081-234-5678"
+              value={receivingAccountNo}
+              onChange={(e) => setReceivingAccountNo(e.target.value)}
+            />
+          </div>
+        </div>
+        <div>
+          <Label htmlFor="fund-recv-name">ชื่อบัญชี (เจ้าของบัญชีกลาง)</Label>
+          <Input
+            id="fund-recv-name"
+            placeholder="เช่น นายปีเตอร์ ใจดี"
+            value={receivingAccountName}
+            onChange={(e) => setReceivingAccountName(e.target.value)}
           />
         </div>
       </div>

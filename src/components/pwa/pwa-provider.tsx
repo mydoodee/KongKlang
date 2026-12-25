@@ -2,8 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Download, RefreshCw, Wifi, WifiOff, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { RefreshCw, Wifi, WifiOff } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -82,7 +81,6 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   const [reconnectedNotice, setReconnectedNotice] = React.useState(false);
   const [deferredPrompt, setDeferredPrompt] =
     React.useState<BeforeInstallPromptEvent | null>(null);
-  const [dismissedBanner, setDismissedBanner] = React.useState(false);
 
   React.useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -173,31 +171,6 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
           <Wifi className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>เชื่อมต่ออินเทอร์เน็ตแล้ว กำลังอัปเดตยอดล่าสุดจากระบบ...</span>
           <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-        </div>
-      ) : null}
-
-      {/* Dismissible PWA Install Prompt Banner */}
-      {value.canInstall && !dismissedBanner ? (
-        <div className="border-b border-[#F0E4E8] bg-[#FBE8EF]/70 px-4 py-2.5 print:hidden">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
-            <p className="text-xs font-medium text-[#382D32]">
-              ติดตั้ง <strong>KongKlang (กองกลาง)</strong> ลงหน้าจอโฮมเพื่อเปิดใช้งานได้ไวขึ้นเหมือนแอป
-            </p>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <Button size="md" onClick={promptInstall}>
-                <Download className="h-4 w-4" aria-hidden="true" />
-                ติดตั้งแอป
-              </Button>
-              <button
-                type="button"
-                aria-label="ปิดแถบแนะนำติดตั้งแอป"
-                onClick={() => setDismissedBanner(true)}
-                className="flex h-10 w-10 items-center justify-center rounded-xl text-[#82747A] hover:bg-white/70 cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
         </div>
       ) : null}
 

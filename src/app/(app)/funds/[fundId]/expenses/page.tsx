@@ -26,7 +26,7 @@ import {
 } from "@/modules/memberships/rbac.constants";
 
 export const metadata: Metadata = {
-  title: "เงินออก / บันทึกจ่าย",
+  title: "จ่าย / บันทึกจ่าย",
 };
 
 export const dynamic = "force-dynamic";
@@ -67,7 +67,7 @@ export default async function FundExpensesPage({
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold text-[#382D32]">
-              เงินออก — {fund.name}
+              จ่าย — {fund.name}
             </h1>
             <Badge variant={isClosed ? "neutral" : "success"}>
               {FUND_STATUS_LABELS[fund.status] ?? fund.status}
@@ -81,7 +81,7 @@ export default async function FundExpensesPage({
       <div className="grid grid-cols-2 gap-3">
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-[#82747A]">เงินออกกองกลางทั้งหมด</p>
+            <p className="text-xs text-[#82747A]">ยอดจ่ายกองกลางทั้งหมด</p>
             <p className="mt-1 text-2xl font-bold text-[#C65C64] tabular-nums">
               -{formatCurrency(fund.totalConfirmedOut, fund.currency)}
             </p>
@@ -110,7 +110,7 @@ export default async function FundExpensesPage({
                 className="h-4 w-4 text-[#C65C64]"
                 aria-hidden="true"
               />
-              บันทึกรายจ่าย / ค่าใช้จ่ายร่วม
+              บันทึกจ่าย / ค่าใช้จ่ายร่วม
             </CardTitle>
             <CardDescription>
               อัปโหลดสลิปโอนจ่ายหรือใบเสร็จเพื่อดึงจำนวนเงินลงบันทึกจ่ายได้ทันที
@@ -143,8 +143,8 @@ export default async function FundExpensesPage({
         {expenses.length === 0 ? (
           <StateView
             kind="empty"
-            title="ยังไม่มีรายการเงินออก"
-            description="อัปโหลดสลิปหรือบันทึกรายจ่ายรายการแรกจากแบบฟอร์มด้านบน"
+            title="ยังไม่มีรายการจ่าย"
+            description="อัปโหลดสลิปหรือบันทึกจ่ายรายการแรกจากแบบฟอร์มด้านบน"
           />
         ) : (
           <div className="space-y-2.5">
