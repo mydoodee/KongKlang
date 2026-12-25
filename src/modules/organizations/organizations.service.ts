@@ -2,18 +2,30 @@ import crypto from "node:crypto";
 import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { getDb, type Database } from "@/db";
 import {
+  approvals,
+  attachments,
   contributions,
   departments,
+  expenseCategories,
+  expenseShares,
+  expenses,
   fundAccounts,
+  fundClosings,
   fundMembers,
   fundPolicies,
   funds,
+  invitations,
+  journalEntries,
+  journalLines,
+  notifications,
   organizationMembers,
   organizations,
   roles,
+  settlements,
+  transactions,
 } from "@/db/schema";
 import { ensureSystemRbacSeeded } from "@/db/seed-rbac";
-import { ConflictError, NotFoundError } from "@/lib/errors";
+import { ConflictError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { toMinorUnits } from "@/lib/money";
 import {
   createAuditService,
@@ -611,6 +623,128 @@ export class OrganizationsService {
     });
 
     return this.getOrganizationDetail(actorUserId, organizationId);
+  }
+
+  /**
+   * Permanently deletes a group/organization and all its child financial records
+   * in topological FK order inside a single atomic DB transaction.
+   * Strictly restricted to ORG_OWNER (group creator/owner).
+   */
+  async deleteOrganization(
+    actorUserId: string,
+    organizationId: string,
+    meta: { ipAddress?: string; userAgent?: string } = {}
+  ): Promise<{ deletedOrganizationId: string; name: string }> {
+    const access = await this.permissions.assertOrgPermission(
+      actorUserId,
+      organizationId,
+      PERMISSIONS.ORG_ARCHIVE
+    );
+
+    if (access.roleCode !== ROLE_CODES.ORG_OWNER) {
+      throw new ForbiddenError("เฉพาะผู้สร้าง/เจ้าของกลุ่มเท่านั้นที่สามารถลบกลุ่มได้");
+    }
+
+    const existingRows = await this.db
+      .select({ id: organizations.id, name: organizations.name })
+      .from(organizations)
+      .where(eq(organizations.id, organizationId))
+      .limit(1);
+    const existing = existingRows[0];
+    if (!existing) {
+      throw new NotFoundError("ไม่พบกลุ่มที่ต้องการลบ");
+    }
+
+    await this.db.transaction(async (tx) => {
+      // 1. Delete leaf financial & workflow rows that reference expenses/contributions/transactions
+      await tx
+        .delete(approvals)
+        .where(eq(approvals.organizationId, organizationId));
+      await tx
+        .delete(expenseShares)
+        .where(eq(expenseShares.organizationId, organizationId));
+      await tx
+        .delete(settlements)
+        .where(eq(settlements.organizationId, organizationId));
+      await tx
+        .delete(attachments)
+        .where(eq(attachments.organizationId, organizationId));
+
+      // 2. Delete contributions & expenses (frees RESTRICT FKs to transactions & expense_categories)
+      await tx
+        .delete(contributions)
+        .where(eq(contributions.organizationId, organizationId));
+      await tx
+        .delete(expenses)
+        .where(eq(expenses.organizationId, organizationId));
+
+      // 3. Delete double-entry ledger lines -> entries -> transactions (clearing self-refs first)
+      await tx
+        .delete(journalLines)
+        .where(eq(journalLines.organizationId, organizationId));
+      await tx
+        .update(journalEntries)
+        .set({ reversesEntryId: null })
+        .where(eq(journalEntries.organizationId, organizationId));
+      await tx
+        .delete(journalEntries)
+        .where(eq(journalEntries.organizationId, organizationId));
+      await tx
+        .update(transactions)
+        .set({ reversesTransactionId: null })
+        .where(eq(transactions.organizationId, organizationId));
+      await tx
+        .delete(transactions)
+        .where(eq(transactions.organizationId, organizationId));
+
+      // 4. Delete fund metadata & workspace children
+      await tx
+        .delete(fundClosings)
+        .where(eq(fundClosings.organizationId, organizationId));
+      await tx
+        .delete(notifications)
+        .where(eq(notifications.organizationId, organizationId));
+      await tx
+        .delete(invitations)
+        .where(eq(invitations.organizationId, organizationId));
+      await tx
+        .delete(expenseCategories)
+        .where(eq(expenseCategories.organizationId, organizationId));
+      await tx
+        .delete(fundAccounts)
+        .where(eq(fundAccounts.organizationId, organizationId));
+      await tx
+        .delete(fundPolicies)
+        .where(eq(fundPolicies.organizationId, organizationId));
+      await tx
+        .delete(fundMembers)
+        .where(eq(fundMembers.organizationId, organizationId));
+      await tx.delete(funds).where(eq(funds.organizationId, organizationId));
+      await tx
+        .delete(departments)
+        .where(eq(departments.organizationId, organizationId));
+      await tx
+        .delete(organizationMembers)
+        .where(eq(organizationMembers.organizationId, organizationId));
+
+      // 5. Delete the organization itself (audit_logs intentionally preserved)
+      await tx
+        .delete(organizations)
+        .where(eq(organizations.id, organizationId));
+    });
+
+    await this.audit.record({
+      actorUserId,
+      organizationId,
+      action: "ORGANIZATION_DELETED",
+      entityType: "organization",
+      entityId: organizationId,
+      oldValues: { name: existing.name },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+
+    return { deletedOrganizationId: existing.id, name: existing.name };
   }
 
   async listDepartments(

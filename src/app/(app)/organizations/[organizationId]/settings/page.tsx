@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SectionSubNav } from "@/components/layout/section-subnav";
+import { DeleteGroupCard } from "@/components/organizations/delete-group-card";
 import { OrganizationForm } from "@/components/organizations/organization-form";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getOrgNavItems } from "@/lib/section-nav";
-import { PERMISSIONS, roleHasPermission } from "@/modules/memberships/rbac.constants";
+import {
+  PERMISSIONS,
+  ROLE_CODES,
+  roleHasPermission,
+} from "@/modules/memberships/rbac.constants";
 import { requirePageUser } from "@/modules/auth/auth.guard";
 import { createOrganizationsService } from "@/modules/organizations/organizations.service";
 
@@ -62,6 +67,12 @@ export default async function OrganizationSettingsPage({
           </CardContent>
         </Card>
       )}
+      {org.myRoleCode === ROLE_CODES.ORG_OWNER ? (
+        <DeleteGroupCard
+          organizationId={org.id}
+          organizationName={org.name}
+        />
+      ) : null}
     </div>
   );
 }

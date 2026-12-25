@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, PiggyBank, ReceiptText, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import {
+  CuteFundDrumIcon,
+  CuteReceiptIcon,
+  CuteShieldIcon,
+} from "@/components/icons/cute-icons";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,6 +40,14 @@ export default async function HomePage() {
 
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
         <section className="mx-auto max-w-2xl text-center">
+          <div className="mx-auto mb-5 flex h-28 w-28 items-center justify-center overflow-hidden rounded-3xl border border-[#F0E4E8] bg-white shadow-[0_12px_28px_-10px_rgba(217,108,145,0.35)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo-kongklang.jpg"
+              alt="KongKlang กองกลาง"
+              className="h-full w-full object-cover"
+            />
+          </div>
           <Badge variant="primary" className="mb-4">
             รวมเงิน ใช้ร่วมกัน ตรวจสอบได้
           </Badge>
@@ -64,8 +77,8 @@ export default async function HomePage() {
         <section className="mt-12 grid gap-4 sm:grid-cols-3">
           <Card>
             <CardContent className="p-5">
-              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FBE8EF] text-[#D96C91]">
-                <PiggyBank className="h-5 w-5" aria-hidden="true" />
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FBE8EF]">
+                <CuteFundDrumIcon className="h-7 w-7" />
               </div>
               <h2 className="text-base font-semibold text-[#382D32]">
                 เงินกองกลาง (Shared Fund)
@@ -79,8 +92,8 @@ export default async function HomePage() {
 
           <Card>
             <CardContent className="p-5">
-              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#39866A]/12 text-[#39866A]">
-                <ReceiptText className="h-5 w-5" aria-hidden="true" />
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EBF7F2]">
+                <CuteReceiptIcon className="h-7 w-7" />
               </div>
               <h2 className="text-base font-semibold text-[#382D32]">
                 หารค่าใช้จ่าย (Shared Expense)
@@ -93,8 +106,8 @@ export default async function HomePage() {
 
           <Card>
             <CardContent className="p-5">
-              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#6687A8]/15 text-[#6687A8]">
-                <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EBF7F2]">
+                <CuteShieldIcon className="h-7 w-7" />
               </div>
               <h2 className="text-base font-semibold text-[#382D32]">
                 ตรวจสอบย้อนหลังได้

@@ -2,17 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import {
-  Bell,
-  Building2,
-  ChevronLeft,
-  ChevronRight,
-  Home,
-  LogOut,
-  PiggyBank,
-  PlusCircle,
-  User,
-} from "lucide-react";
+  CuteAddCoinIcon,
+  CuteBellIcon,
+  CuteFundDrumIcon,
+  CuteGroupIcon,
+  CuteHomeIcon,
+  CuteProfileIcon,
+} from "@/components/icons/cute-icons";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { cn } from "@/lib/utils";
 
@@ -41,35 +39,35 @@ export function DesktopSidebar({
     {
       href: "/dashboard",
       label: "หน้าหลัก",
-      Icon: Home,
+      Icon: CuteHomeIcon,
       isActive: pathname === "/dashboard",
       badge: 0,
     },
     {
       href: "/funds",
       label: "กองกลาง",
-      Icon: PiggyBank,
+      Icon: CuteFundDrumIcon,
       isActive: pathname.startsWith("/funds"),
       badge: 0,
     },
     {
       href: "/transactions/new",
       label: "เพิ่มรายการ",
-      Icon: PlusCircle,
+      Icon: CuteAddCoinIcon,
       isActive: pathname.startsWith("/transactions"),
       badge: 0,
     },
     {
       href: "/notifications",
       label: "กิจกรรม",
-      Icon: Bell,
+      Icon: CuteBellIcon,
       isActive: pathname.startsWith("/notifications"),
       badge: unreadCount,
     },
     {
       href: "/groups",
-      label: "กลุ่มและองค์กร",
-      Icon: Building2,
+      label: "กลุ่มของฉัน",
+      Icon: CuteGroupIcon,
       isActive:
         pathname.startsWith("/groups") || pathname.startsWith("/organizations"),
       badge: 0,
@@ -77,7 +75,7 @@ export function DesktopSidebar({
     {
       href: "/profile",
       label: "โปรไฟล์",
-      Icon: User,
+      Icon: CuteProfileIcon,
       isActive: pathname.startsWith("/profile"),
       badge: 0,
     },
@@ -113,17 +111,17 @@ export function DesktopSidebar({
             key={href}
             href={href}
             className={cn(
-              "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+              "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all",
               isActive
-                ? "bg-[#FBE8EF] text-[#382D32]"
+                ? "bg-[#FBE8EF] text-[#382D32] shadow-2xs"
                 : "text-[#82747A] hover:bg-[#FFF9FA] hover:text-[#382D32]",
               collapsed && "justify-center px-0"
             )}
           >
             <Icon
               className={cn(
-                "h-5 w-5 shrink-0",
-                isActive ? "text-[#D96C91]" : "text-[#82747A]"
+                "h-6 w-6 shrink-0 transition-transform",
+                isActive ? "scale-105" : "opacity-85"
               )}
             />
             {!collapsed ? (

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, PiggyBank, Plus, Settings, ShieldCheck, Users } from "lucide-react";
+import { DeleteGroupCard } from "@/components/organizations/delete-group-card";
 import { MembersManager } from "@/components/organizations/members-manager";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,11 @@ import {
 import { requirePageUser } from "@/modules/auth/auth.guard";
 import { createFundsService } from "@/modules/funds/funds.service";
 import { createMembershipService } from "@/modules/memberships/membership.service";
-import { PERMISSIONS, roleHasPermission } from "@/modules/memberships/rbac.constants";
+import {
+  PERMISSIONS,
+  ROLE_CODES,
+  roleHasPermission,
+} from "@/modules/memberships/rbac.constants";
 import { createOrganizationsService } from "@/modules/organizations/organizations.service";
 
 export const metadata: Metadata = {
@@ -180,6 +185,10 @@ export default async function GroupDetailPage({
           canManage={org.permissions.canManageMembers}
         />
       </section>
+
+      {org.myRoleCode === ROLE_CODES.ORG_OWNER ? (
+        <DeleteGroupCard organizationId={org.id} organizationName={org.name} />
+      ) : null}
     </div>
   );
 }

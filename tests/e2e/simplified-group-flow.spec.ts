@@ -189,6 +189,13 @@ test.describe("Simplified Group-First Flow & Slip Scanner", () => {
       memberPage.getByText(/บันทึกรายจ่ายและลงสมุดบัญชีเรียบร้อย/)
     ).toBeVisible();
 
+    // Regular MEMBER must NOT be able to delete the group (403)
+    expect(
+      (
+        await memberCtx.request.delete(`/api/v1/organizations/${orgId}`)
+      ).status()
+    ).toBe(403);
+
     // Realtime pulse version MUST change so owner's screen auto-refreshes!
     const pulseAfterRes = await ctx.request.get(
       `/api/v1/realtime/pulse?fundId=${fundId}`
@@ -215,6 +222,13 @@ test.describe("Simplified Group-First Flow & Slip Scanner", () => {
     await page.goto("/groups");
     await expect(page.getByText(groupName)).toBeVisible();
     await expect(page.getByText("ปิดกลุ่มแล้ว").first()).toBeVisible();
+
+    // 6. Creator permanently deletes the group via Settings UI (verifying clean FK deletion even with ledger + closing!)
+    await page.goto(`/funds/${fundId}/settings`);
+    await page.getByRole("button", { name: "ลบกลุ่มนี้" }).click();
+    await page.getByRole("button", { name: "ยืนยันลบกลุ่มถาวร" }).click();
+    await expect(page).toHaveURL(/\/groups$/);
+    await expect(page.getByText(groupName)).toHaveCount(0);
 
     await ctx.close();
   });

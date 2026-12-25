@@ -1,4 +1,3 @@
-import { Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface BrandLogoProps {
@@ -9,8 +8,13 @@ interface BrandLogoProps {
 export function BrandLogo({ compact = false, className }: BrandLogoProps) {
   return (
     <div className={cn("inline-flex items-center gap-2.5", className)}>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#D96C91] text-white shadow-[0_4px_12px_-4px_rgba(217,108,145,0.45)]">
-        <Wallet className="h-5 w-5" aria-hidden="true" />
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#F0E4E8] bg-[#FFF9FA] shadow-[0_4px_12px_-4px_rgba(217,108,145,0.35)]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/icons/icon-192.png"
+          alt="โลโก้ KongKlang กองกลาง"
+          className="h-full w-full object-cover"
+        />
       </span>
       {!compact ? (
         <div className="leading-tight">

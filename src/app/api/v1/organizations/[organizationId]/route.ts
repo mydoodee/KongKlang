@@ -52,3 +52,24 @@ export async function PATCH(
     return toErrorResponse(error, meta.requestId);
   }
 }
+
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ organizationId: string }> }
+) {
+  const meta = getRequestMeta(request);
+  try {
+    assertSameOrigin(request);
+    const user = await requireApiUser(request);
+    const { organizationId } = await context.params;
+
+    const service = createOrganizationsService();
+    const deleted = await service.deleteOrganization(user.id, organizationId, {
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+    return jsonOk(deleted);
+  } catch (error) {
+    return toErrorResponse(error, meta.requestId);
+  }
+}

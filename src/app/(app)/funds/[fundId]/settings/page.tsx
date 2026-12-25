@@ -2,10 +2,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FundForm } from "@/components/funds/fund-form";
 import { SectionSubNav } from "@/components/layout/section-subnav";
+import { DeleteGroupCard } from "@/components/organizations/delete-group-card";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getFundNavItems } from "@/lib/section-nav";
-import { PERMISSIONS, roleHasPermission } from "@/modules/memberships/rbac.constants";
+import {
+  PERMISSIONS,
+  ROLE_CODES,
+  roleHasPermission,
+} from "@/modules/memberships/rbac.constants";
 import { requirePageUser } from "@/modules/auth/auth.guard";
 import { createFundsService } from "@/modules/funds/funds.service";
 import { createOrganizationsService } from "@/modules/organizations/organizations.service";
@@ -31,9 +36,16 @@ export default async function FundSettingsPage({
     notFound();
   }
 
-  const departments = await createOrganizationsService()
-    .listDepartments(user.id, fund.organizationId)
-    .catch(() => []);
+  const [departments, org] = await Promise.all([
+    createOrganizationsService()
+      .listDepartments(user.id, fund.organizationId)
+      .catch(() => []),
+    createOrganizationsService()
+      .getOrganizationDetail(user.id, fund.organizationId)
+      .catch(() => null),
+  ]);
+
+  const isOrgOwner = org?.myRoleCode === ROLE_CODES.ORG_OWNER;
 
   const navItems = getFundNavItems(
     fundId,
@@ -48,7 +60,7 @@ export default async function FundSettingsPage({
             {fund.organizationName} · {fund.code}
           </p>
           <h1 className="text-2xl font-bold text-[#382D32]">
-            ตั้งค่าและนโยบาย: {fund.name}
+            ตั้งค่ากลุ่มและบัญชีรับโอน: {fund.name}
           </h1>
         </div>
         <SectionSubNav items={navItems} />
@@ -56,18 +68,25 @@ export default async function FundSettingsPage({
 
       {!fund.permissions.canUpdateFund ? (
         <Alert variant="warning">
-          บทบาทของคุณ ({fund.myRoleLabel}) ไม่มีสิทธิ์แก้ไขการตั้งค่าของกองทุนนี้
+          บทบาทของคุณ ({fund.myRoleLabel}) ไม่มีสิทธิ์แก้ไขการตั้งค่าของกลุ่มนี้
         </Alert>
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">รายละเอียดกองทุนและนโยบายอนุมัติ</CardTitle>
+            <CardTitle className="text-base">รายละเอียดกลุ่ม งบประมาณ และบัญชีรับโอน</CardTitle>
           </CardHeader>
           <CardContent>
             <FundForm mode="edit" fund={fund} departments={departments} />
           </CardContent>
         </Card>
       )}
+
+      {isOrgOwner ? (
+        <DeleteGroupCard
+          organizationId={fund.organizationId}
+          organizationName={fund.organizationName}
+        />
+      ) : null}
     </div>
   );
 }
