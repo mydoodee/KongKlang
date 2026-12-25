@@ -163,6 +163,7 @@ export const createGroupWithFundSchema = z
       .optional()
       .nullable()
       .transform((v) => (v && v.length > 0 ? v : null)),
+    defaultContributionAmount: optionalMoneySchema,
   })
   .refine(
     (data) => !data.startDate || !data.endDate || data.startDate <= data.endDate,

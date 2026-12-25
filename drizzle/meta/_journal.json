@@ -43,6 +43,13 @@
       "when": 1798184555760,
       "tag": "0005_receiving_bank_account",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798185818713,
+      "tag": "0006_default_contribution_promptpay",
+      "breakpoints": true
     }
   ]
 }

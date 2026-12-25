@@ -48,6 +48,10 @@ export const funds = pgTable(
     receivingBankName: varchar("receiving_bank_name", { length: 100 }),
     receivingAccountNo: varchar("receiving_account_no", { length: 64 }),
     receivingAccountName: varchar("receiving_account_name", { length: 160 }),
+    defaultContributionAmount: numeric("default_contribution_amount", {
+      precision: 18,
+      scale: 2,
+    }),
     status: fundStatusEnum("status").default("ACTIVE").notNull(),
     ownerUserId: uuid("owner_user_id")
       .notNull()

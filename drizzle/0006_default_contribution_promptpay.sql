@@ -1,0 +1,1 @@
+ALTER TABLE "funds" ADD COLUMN "default_contribution_amount" numeric(18, 2);

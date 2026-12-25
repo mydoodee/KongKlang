@@ -133,6 +133,7 @@ export const createFundSchema = z.object({
     .optional()
     .nullable()
     .transform((v) => (v && v.length > 0 ? v : null)),
+  defaultContributionAmount: optionalDecimalAmountSchema.optional(),
   status: z.enum(["DRAFT", "ACTIVE"]).default("ACTIVE"),
   policy: fundPolicyInputSchema.optional(),
 });
@@ -179,6 +180,7 @@ export const updateFundSchema = z.object({
     .optional()
     .nullable()
     .transform((v) => (v && v.length > 0 ? v : null)),
+  defaultContributionAmount: optionalDecimalAmountSchema.optional(),
   status: fundStatusSchema.optional(),
   policy: fundPolicyInputSchema.optional(),
 });

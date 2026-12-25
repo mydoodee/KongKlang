@@ -404,6 +404,7 @@ export class OrganizationsService {
           receivingBankName: input.receivingBankName ?? null,
           receivingAccountNo: input.receivingAccountNo ?? null,
           receivingAccountName: input.receivingAccountName ?? null,
+          defaultContributionAmount: input.defaultContributionAmount ?? null,
           status: "ACTIVE",
           ownerUserId: actorUserId,
           createdBy: actorUserId,

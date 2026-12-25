@@ -127,12 +127,15 @@ export default async function FundOverviewPage({
         </Alert>
       ) : null}
 
-      {/* Receiving Middleman Bank Account */}
+      {/* Receiving Middleman Bank Account & PromptPay QR */}
       <ReceivingAccountCard
         fundId={fund.id}
+        fundName={fund.name}
         bankName={fund.receivingBankName}
         accountNo={fund.receivingAccountNo}
         accountName={fund.receivingAccountName}
+        defaultContributionAmount={fund.defaultContributionAmount}
+        currency={fund.currency}
         canEdit={fund.permissions.canUpdateFund}
       />
 

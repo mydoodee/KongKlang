@@ -39,9 +39,10 @@ test.describe("Simplified Group-First Flow & Slip Scanner", () => {
     await page.getByLabel(/เป้าหมาย \/ งบประมาณ/).fill("10000");
     await page.getByLabel(/วันที่เริ่มต้น/).fill("2026-12-26");
     await page.getByLabel(/วันที่สิ้นสุด/).fill("2026-12-28");
-    await page.getByLabel("ธนาคาร / พร้อมเพย์").fill("ธนาคารกสิกรไทย (KBank)");
-    await page.getByLabel("เลขที่บัญชี / เบอร์พร้อมเพย์").fill("123-4-56789-0");
+    await page.getByLabel("ธนาคาร / พร้อมเพย์").fill("พร้อมเพย์ (กสิกรไทย)");
+    await page.getByLabel("เบอร์พร้อมเพย์ / เลขที่บัญชี").fill("081-234-5678");
     await page.getByLabel("ชื่อบัญชี (เจ้าของบัญชีกลาง)").fill("นายปีเตอร์ ใจดี");
+    await page.getByLabel(/ยอดสมทบต่อคน/).fill("2500");
     await page
       .getByRole("button", { name: "สร้างกลุ่มและเริ่มใช้งาน" })
       .click();
@@ -49,10 +50,14 @@ test.describe("Simplified Group-First Flow & Slip Scanner", () => {
     await expect(page).toHaveURL(/\/funds\/[^/]+\/overview$/);
     const fundId = page.url().split("/funds/")[1]!.split("/")[0]!;
 
-    // Verify initial fund balance (3,000.00), receiving bank account, and รับ/จ่าย tabs appear on Overview
+    // Verify initial fund balance (3,000.00), PromptPay QR Code (2,500.00), and รับ/จ่าย tabs appear on Overview
     await expect(page.getByText("฿3,000.00").first()).toBeVisible();
-    await expect(page.getByText("123-4-56789-0")).toBeVisible();
-    await expect(page.getByText("นายปีเตอร์ ใจดี")).toBeVisible();
+    await expect(page.getByText("081-234-5678").first()).toBeVisible();
+    await expect(page.getByText("นายปีเตอร์ ใจดี").first()).toBeVisible();
+    await expect(
+      page.getByAltText("QR Code พร้อมเพย์สำหรับโอนเงินเข้ากองกลาง")
+    ).toBeVisible();
+    await expect(page.getByText("฿2,500.00").first()).toBeVisible();
     await expect(page.getByText(/2026-12-26/).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "รับ", exact: true }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "จ่าย", exact: true }).first()).toBeVisible();
@@ -89,9 +94,15 @@ test.describe("Simplified Group-First Flow & Slip Scanner", () => {
     expect(parseJson.data.parsed.bankName).toContain("กสิกรไทย");
     expect(parseJson.data.parsed.referenceNo).toBe("20261225998877");
 
-    // 3. Separate Money-In Tab (/income) — zero horizontal overflow + receiving bank visible + record 1000.00
+    // 3. Separate Money-In Tab (/income) — PromptPay QR + open-amount toggle + member tracker + record 1000.00
     await page.goto(`/funds/${fundId}/income`);
-    await expect(page.getByText("123-4-56789-0")).toBeVisible();
+    await expect(page.getByText("081-234-5678").first()).toBeVisible();
+    await expect(
+      page.getByAltText("QR Code พร้อมเพย์สำหรับโอนเงินเข้ากองกลาง")
+    ).toBeVisible();
+    await expect(page.getByText(/สถานะการโอนสมทบของสมาชิก/)).toBeVisible();
+    await page.getByRole("button", { name: "ไม่ระบุยอด (แบบเดิม)" }).click();
+    await expect(page.getByText("กรอกจำนวนเงินในแอปธนาคาร")).toBeVisible();
     const incomeOverflow = await page.evaluate(
       () =>
         document.documentElement.scrollWidth >

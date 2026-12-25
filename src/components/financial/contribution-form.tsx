@@ -17,6 +17,7 @@ interface ContributionFormProps {
   members: FundMemberDTO[];
   currentUserId: string;
   canDirectConfirm: boolean;
+  defaultContributionAmount?: string | null;
   onSuccess?: () => void;
 }
 
@@ -25,6 +26,7 @@ export function ContributionForm({
   members,
   currentUserId,
   canDirectConfirm,
+  defaultContributionAmount = null,
   onSuccess,
 }: ContributionFormProps) {
   const router = useRouter();
@@ -184,14 +186,27 @@ export function ContributionForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <Label htmlFor="contrib-amount">จำนวนเงิน (บาท)</Label>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <Label htmlFor="contrib-amount" className="mb-0">
+              จำนวนเงิน (บาท)
+            </Label>
+            {defaultContributionAmount && Number(defaultContributionAmount) > 0 ? (
+              <button
+                type="button"
+                onClick={() => setAmount(defaultContributionAmount)}
+                className="rounded-lg bg-[#FBE8EF] px-2 py-0.5 text-[11px] font-semibold text-[#8E3556] hover:bg-[#F5D6E1] cursor-pointer"
+              >
+                ใช้ยอดสมทบ {defaultContributionAmount}
+              </button>
+            ) : null}
+          </div>
           <Input
             id="contrib-amount"
             type="number"
             inputMode="decimal"
             step="0.01"
             min="0.01"
-            placeholder="0.00"
+            placeholder={defaultContributionAmount || "0.00"}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             required

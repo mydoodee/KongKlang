@@ -59,6 +59,8 @@ export function FundForm({
   const [receivingAccountName, setReceivingAccountName] = React.useState(
     fund?.receivingAccountName ?? ""
   );
+  const [defaultContributionAmount, setDefaultContributionAmount] =
+    React.useState(fund?.defaultContributionAmount ?? "");
   const [submitting, setSubmitting] = React.useState(false);
   const [message, setMessage] = React.useState<{
     type: "success" | "danger";
@@ -92,6 +94,7 @@ export function FundForm({
               receivingBankName: receivingBankName || null,
               receivingAccountNo: receivingAccountNo || null,
               receivingAccountName: receivingAccountName || null,
+              defaultContributionAmount: defaultContributionAmount || null,
               status: "ACTIVE" as const,
               policy: {
                 approvalMode: "NONE" as const,
@@ -113,6 +116,7 @@ export function FundForm({
               receivingBankName: receivingBankName || null,
               receivingAccountNo: receivingAccountNo || null,
               receivingAccountName: receivingAccountName || null,
+              defaultContributionAmount: defaultContributionAmount || null,
             };
 
       const res = await fetch(endpoint, {
@@ -266,10 +270,10 @@ export function FundForm({
       <div className="space-y-3 rounded-2xl border border-[#F0E4E8] bg-[#FFF9FA] p-4">
         <div className="space-y-0.5">
           <p className="text-sm font-semibold text-[#382D32]">
-            บัญชีรับโอนกองกลาง (กรณีใช้บัญชีผู้สร้างเป็นคนกลาง)
+            บัญชีรับโอนกองกลาง &amp; ยอดสมทบต่อคน (QR พร้อมเพย์)
           </p>
           <p className="text-xs text-[#82747A]">
-            สมาชิกจะเห็นเลขบัญชีนี้ในหน้าภาพรวมและแท็บ &ldquo;รับ&rdquo; และระบบจะช่วยตรวจชื่อผู้รับจากสลิปให้
+            ใส่เบอร์พร้อมเพย์และยอดสมทบต่อคน (เช่น 2,500) ระบบจะสร้าง QR Code ให้สมาชิกสแกนโอนและช่วยตรวจชื่อผู้รับบนสลิปให้
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -277,29 +281,46 @@ export function FundForm({
             <Label htmlFor="fund-recv-bank">ธนาคาร / พร้อมเพย์</Label>
             <Input
               id="fund-recv-bank"
-              placeholder="เช่น ธนาคารกสิกรไทย (KBank), พร้อมเพย์"
+              placeholder="เช่น พร้อมเพย์, ธนาคารกสิกรไทย (KBank)"
               value={receivingBankName}
               onChange={(e) => setReceivingBankName(e.target.value)}
             />
           </div>
           <div>
-            <Label htmlFor="fund-recv-no">เลขที่บัญชี / เบอร์พร้อมเพย์</Label>
+            <Label htmlFor="fund-recv-no">เบอร์พร้อมเพย์ / เลขที่บัญชี</Label>
             <Input
               id="fund-recv-no"
-              placeholder="เช่น 123-4-56789-0 หรือ 081-234-5678"
+              placeholder="เช่น 081-234-5678 (สร้าง QR ได้ทันที)"
               value={receivingAccountNo}
               onChange={(e) => setReceivingAccountNo(e.target.value)}
             />
           </div>
         </div>
-        <div>
-          <Label htmlFor="fund-recv-name">ชื่อบัญชี (เจ้าของบัญชีกลาง)</Label>
-          <Input
-            id="fund-recv-name"
-            placeholder="เช่น นายปีเตอร์ ใจดี"
-            value={receivingAccountName}
-            onChange={(e) => setReceivingAccountName(e.target.value)}
-          />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="fund-recv-name">ชื่อบัญชี (เจ้าของบัญชีกลาง)</Label>
+            <Input
+              id="fund-recv-name"
+              placeholder="เช่น นายปีเตอร์ ใจดี"
+              value={receivingAccountName}
+              onChange={(e) => setReceivingAccountName(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="fund-default-contrib">
+              ยอดสมทบต่อคน (บาท — สำหรับ QR)
+            </Label>
+            <Input
+              id="fund-default-contrib"
+              type="number"
+              inputMode="decimal"
+              step="0.01"
+              min="0"
+              placeholder="เช่น 2500"
+              value={defaultContributionAmount}
+              onChange={(e) => setDefaultContributionAmount(e.target.value)}
+            />
+          </div>
         </div>
       </div>
 

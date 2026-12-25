@@ -20,6 +20,8 @@ export function CreateGroupWizard() {
   const [receivingBankName, setReceivingBankName] = React.useState("");
   const [receivingAccountNo, setReceivingAccountNo] = React.useState("");
   const [receivingAccountName, setReceivingAccountName] = React.useState("");
+  const [defaultContributionAmount, setDefaultContributionAmount] =
+    React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -55,6 +57,7 @@ export function CreateGroupWizard() {
           receivingBankName: receivingBankName || null,
           receivingAccountNo: receivingAccountNo || null,
           receivingAccountName: receivingAccountName || null,
+          defaultContributionAmount: defaultContributionAmount || null,
         }),
       });
       const json = (await res.json()) as {
@@ -169,10 +172,10 @@ export function CreateGroupWizard() {
         <div className="space-y-0.5">
           <p className="flex items-center gap-1.5 text-sm font-semibold text-[#382D32]">
             <Landmark className="h-4 w-4 text-[#D96C91]" aria-hidden="true" />
-            บัญชีรับโอนกองกลาง (กรณีใช้บัญชีผู้สร้างเป็นคนกลาง — ไม่บังคับ)
+            บัญชีรับโอนกองกลาง &amp; ยอดสมทบต่อคน (สร้าง QR พร้อมเพย์อัตโนมัติ — ไม่บังคับ)
           </p>
           <p className="text-xs text-[#82747A]">
-            แสดงให้สมาชิกคัดลอกโอนเงินในแท็บ &ldquo;รับ&rdquo; และช่วยตรวจชื่อผู้รับบนสลิปอัตโนมัติ
+            ใส่เบอร์พร้อมเพย์และยอดสมทบต่อคน (เช่น 2,500) ระบบจะสร้าง QR Code ให้สมาชิกสแกนโอนได้ทันที
           </p>
         </div>
 
@@ -181,29 +184,46 @@ export function CreateGroupWizard() {
             <Label htmlFor="group-recv-bank">ธนาคาร / พร้อมเพย์</Label>
             <Input
               id="group-recv-bank"
-              placeholder="เช่น ธนาคารกสิกรไทย (KBank), พร้อมเพย์"
+              placeholder="เช่น พร้อมเพย์, ธนาคารกสิกรไทย (KBank)"
               value={receivingBankName}
               onChange={(e) => setReceivingBankName(e.target.value)}
             />
           </div>
           <div>
-            <Label htmlFor="group-recv-no">เลขที่บัญชี / เบอร์พร้อมเพย์</Label>
+            <Label htmlFor="group-recv-no">เบอร์พร้อมเพย์ / เลขที่บัญชี</Label>
             <Input
               id="group-recv-no"
-              placeholder="เช่น 123-4-56789-0 หรือ 081-234-5678"
+              placeholder="เช่น 081-234-5678 (สร้าง QR ได้ทันที)"
               value={receivingAccountNo}
               onChange={(e) => setReceivingAccountNo(e.target.value)}
             />
           </div>
         </div>
-        <div>
-          <Label htmlFor="group-recv-name">ชื่อบัญชี (เจ้าของบัญชีกลาง)</Label>
-          <Input
-            id="group-recv-name"
-            placeholder="เช่น นายปีเตอร์ ใจดี"
-            value={receivingAccountName}
-            onChange={(e) => setReceivingAccountName(e.target.value)}
-          />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="group-recv-name">ชื่อบัญชี (เจ้าของบัญชีกลาง)</Label>
+            <Input
+              id="group-recv-name"
+              placeholder="เช่น นายปีเตอร์ ใจดี"
+              value={receivingAccountName}
+              onChange={(e) => setReceivingAccountName(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="group-default-contrib">
+              ยอดสมทบต่อคน (บาท — สำหรับ QR)
+            </Label>
+            <Input
+              id="group-default-contrib"
+              type="number"
+              inputMode="decimal"
+              step="0.01"
+              min="0"
+              placeholder="เช่น 2500 (เว้นว่างได้)"
+              value={defaultContributionAmount}
+              onChange={(e) => setDefaultContributionAmount(e.target.value)}
+            />
+          </div>
         </div>
       </div>
 

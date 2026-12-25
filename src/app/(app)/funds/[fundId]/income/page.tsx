@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/card";
 import { StateView } from "@/components/ui/state-view";
 import { formatCurrency, FUND_STATUS_LABELS } from "@/lib/formatters";
+import { fromMinorUnits, toMinorUnits } from "@/lib/money";
 import { getFundNavItems } from "@/lib/section-nav";
 import { formatDateTime } from "@/lib/utils";
 import { requirePageUser } from "@/modules/auth/auth.guard";
@@ -65,6 +66,22 @@ export default async function FundIncomePage({
 
   const isClosed = fund.status === "CLOSED" || fund.status === "ARCHIVED";
 
+  const targetPerMemberMinor =
+    fund.defaultContributionAmount && Number(fund.defaultContributionAmount) > 0
+      ? toMinorUnits(fund.defaultContributionAmount)
+      : BigInt(0);
+
+  const paidByMemberMinor = new Map<string, bigint>();
+  for (const c of contributions) {
+    if (c.status === "CONFIRMED") {
+      const prev = paidByMemberMinor.get(c.contributorUserId) ?? BigInt(0);
+      paidByMemberMinor.set(
+        c.contributorUserId,
+        prev + toMinorUnits(c.amount)
+      );
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="space-y-3">
@@ -84,14 +101,62 @@ export default async function FundIncomePage({
         <SectionSubNav items={navItems} />
       </div>
 
-      {/* Receiving Middleman Bank Account */}
+      {/* Receiving Middleman Bank Account & PromptPay QR */}
       <ReceivingAccountCard
         fundId={fund.id}
+        fundName={fund.name}
         bankName={fund.receivingBankName}
         accountNo={fund.receivingAccountNo}
         accountName={fund.receivingAccountName}
+        defaultContributionAmount={fund.defaultContributionAmount}
+        currency={fund.currency}
         canEdit={fund.permissions.canUpdateFund}
       />
+
+      {/* Per-Member Contribution Tracker (when creator sets default contribution amount) */}
+      {targetPerMemberMinor > BigInt(0) && fund.members.length > 0 ? (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">
+              สถานะการโอนสมทบของสมาชิก (คนละ{" "}
+              {formatCurrency(fund.defaultContributionAmount!, fund.currency)})
+            </CardTitle>
+            <CardDescription>
+              คำนวณจากยอดรับที่ยืนยันแล้วของสมาชิกแต่ละคน
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-2 sm:grid-cols-2">
+            {fund.members.map((m) => {
+              const paidMinor = paidByMemberMinor.get(m.userId) ?? BigInt(0);
+              const remainingMinor =
+                targetPerMemberMinor > paidMinor
+                  ? targetPerMemberMinor - paidMinor
+                  : BigInt(0);
+              const isComplete = remainingMinor === BigInt(0);
+              return (
+                <div
+                  key={m.id}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[#F0E4E8] bg-[#FFF9FA] px-3 py-2.5 text-sm"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-[#382D32]">
+                      {m.displayName}
+                    </p>
+                    <p className="text-xs text-[#82747A] tabular-nums">
+                      โอนแล้ว {formatCurrency(fromMinorUnits(paidMinor), fund.currency)}
+                    </p>
+                  </div>
+                  <Badge variant={isComplete ? "success" : "warning"}>
+                    {isComplete
+                      ? "ครบแล้ว"
+                      : `ค้าง ${formatCurrency(fromMinorUnits(remainingMinor), fund.currency)}`}
+                  </Badge>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {/* Summary Strip */}
       <div className="grid grid-cols-2 gap-3">
@@ -148,6 +213,7 @@ export default async function FundIncomePage({
               members={fund.members}
               currentUserId={user.id}
               canDirectConfirm={fund.permissions.canRecordContribution}
+              defaultContributionAmount={fund.defaultContributionAmount}
             />
           </CardContent>
         </Card>

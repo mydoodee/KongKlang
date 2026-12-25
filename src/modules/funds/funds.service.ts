@@ -70,6 +70,7 @@ export interface FundSummaryDTO {
   receivingBankName: string | null;
   receivingAccountNo: string | null;
   receivingAccountName: string | null;
+  defaultContributionAmount: string | null;
   status: "DRAFT" | "ACTIVE" | "FROZEN" | "CLOSED" | "ARCHIVED";
   myRoleCode: RoleCode;
   myRoleLabel: string;
@@ -271,6 +272,7 @@ export class FundsService {
         receivingBankName: row.fund.receivingBankName,
         receivingAccountNo: row.fund.receivingAccountNo,
         receivingAccountName: row.fund.receivingAccountName,
+        defaultContributionAmount: row.fund.defaultContributionAmount,
         status: row.fund.status,
         myRoleCode: effectiveRole,
         myRoleLabel: getRoleThaiLabel(effectiveRole),
@@ -376,6 +378,7 @@ export class FundsService {
       receivingBankName: row.fund.receivingBankName,
       receivingAccountNo: row.fund.receivingAccountNo,
       receivingAccountName: row.fund.receivingAccountName,
+      defaultContributionAmount: row.fund.defaultContributionAmount,
       status: row.fund.status,
       myRoleCode: effectiveRole,
       myRoleLabel: getRoleThaiLabel(effectiveRole),
@@ -501,6 +504,7 @@ export class FundsService {
           receivingBankName: input.receivingBankName ?? null,
           receivingAccountNo: input.receivingAccountNo ?? null,
           receivingAccountName: input.receivingAccountName ?? null,
+          defaultContributionAmount: input.defaultContributionAmount ?? null,
           status: input.status,
           ownerUserId: actorUserId,
           createdBy: actorUserId,
@@ -672,6 +676,10 @@ export class FundsService {
             input.receivingAccountName !== undefined
               ? input.receivingAccountName
               : before.receivingAccountName,
+          defaultContributionAmount:
+            input.defaultContributionAmount !== undefined
+              ? input.defaultContributionAmount
+              : before.defaultContributionAmount,
           status: input.status ?? before.status,
           updatedAt: now,
         })
