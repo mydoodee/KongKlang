@@ -234,12 +234,19 @@ export function ExpenseForm({
             }
           >
             {canRecordFundMoney ? (
-              <option value="FUND_MONEY">จ่ายจากเงินกองกลาง</option>
+              <option value="FUND_MONEY">
+                จ่ายจากเงินกองกลาง (ตัดยอดกองกลางทันที)
+              </option>
             ) : null}
             <option value="OUT_OF_POCKET">
-              สมาชิกสำรองจ่าย (หารค่าใช้จ่าย)
+              สมาชิกสำรองจ่าย — หารเพื่อน (ไม่ตัดยอดกองกลาง)
             </option>
           </Select>
+          <p className="mt-1 text-[11px] text-[#82747A]">
+            {fundingSource === "FUND_MONEY"
+              ? "ระบบจะตัดยอดเงินคงเหลือของกองกลางทันทีที่บันทึก"
+              : "ไม่ตัดยอดกองกลาง — ระบบจะคำนวณยอดโอนคืนระหว่างเพื่อนในแท็บ หารยอด"}
+          </p>
         </div>
 
         <div>

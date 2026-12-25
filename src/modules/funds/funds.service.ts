@@ -423,7 +423,11 @@ export class FundsService {
         canUpdateStatus: hasPerm(PERMISSIONS.FUND_STATUS_UPDATE),
         canManageMembers: hasPerm(PERMISSIONS.FUND_MEMBER_MANAGE),
         canRecordContribution: hasPerm(PERMISSIONS.CONTRIBUTION_RECORD),
-        canRecordExpense: hasPerm(PERMISSIONS.EXPENSE_RECORD),
+        canRecordExpense:
+          hasPerm(PERMISSIONS.EXPENSE_RECORD) ||
+          (policy?.approvalMode === "NONE" &&
+            effectiveRole !== ROLE_CODES.VIEWER &&
+            effectiveRole !== ROLE_CODES.AUDITOR),
         canApprove: hasPerm(PERMISSIONS.APPROVAL_DECIDE),
       },
     };

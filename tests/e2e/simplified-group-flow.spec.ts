@@ -132,9 +132,77 @@ test.describe("Simplified Group-First Flow & Slip Scanner", () => {
       page.getByText(/บันทึกรายจ่ายและลงสมุดบัญชีเรียบร้อย/)
     ).toBeVisible();
 
-    // 5. Summary Tab (/reports) shows exact 3,500.00 balance & creator closes the group
+    // 4b. Invite a regular MEMBER and verify MEMBER can pay from FUND_MONEY (deducts balance immediately) + Realtime pulse updates!
+    const pulseBeforeRes = await ctx.request.get(
+      `/api/v1/realtime/pulse?fundId=${fundId}`
+    );
+    expect(pulseBeforeRes.status()).toBe(200);
+    const versionBefore = (
+      (await pulseBeforeRes.json()) as { data: { version: string } }
+    ).data.version;
+
+    const fundDetailRes = await ctx.request.get(`/api/v1/funds/${fundId}`);
+    const orgId = (
+      (await fundDetailRes.json()) as {
+        data: { fund: { organizationId: string } };
+      }
+    ).data.fund.organizationId;
+
+    const invRes = await ctx.request.post(
+      `/api/v1/organizations/${orgId}/invitations`,
+      { data: { roleCode: "MEMBER" } }
+    );
+    const invCode = (
+      (await invRes.json()) as {
+        data: { invitation: { inviteCode: string } };
+      }
+    ).data.invitation.inviteCode;
+
+    const memberCtx = await browser.newContext({
+      baseURL,
+      extraHTTPHeaders: {
+        "x-forwarded-for": `198.51.106.${Math.floor(Math.random() * 200) + 1}`,
+      },
+    });
+    expect(
+      (
+        await memberCtx.request.post("/api/v1/auth/register", {
+          data: {
+            email: `flow.member.${suffix}@kongklang.test`,
+            password,
+            displayName: "สมาชิกทริป",
+            inviteToken: invCode,
+          },
+        })
+      ).status()
+    ).toBe(201);
+
+    const memberPage = await memberCtx.newPage();
+    await memberPage.goto(`/funds/${fundId}/expenses`);
+    // Regular MEMBER in open group MUST default to FUND_MONEY (cuts balance immediately!)
+    await memberPage.getByLabel("จำนวนเงินรวม (บาท)").fill("400");
+    await memberPage.getByLabel("รายละเอียดรายจ่าย").fill("ค่าน้ำมันรถสมาชิกจ่าย");
+    await memberPage
+      .getByRole("button", { name: "บันทึกจ่าย", exact: true })
+      .click();
+    await expect(
+      memberPage.getByText(/บันทึกรายจ่ายและลงสมุดบัญชีเรียบร้อย/)
+    ).toBeVisible();
+
+    // Realtime pulse version MUST change so owner's screen auto-refreshes!
+    const pulseAfterRes = await ctx.request.get(
+      `/api/v1/realtime/pulse?fundId=${fundId}`
+    );
+    expect(pulseAfterRes.status()).toBe(200);
+    const versionAfter = (
+      (await pulseAfterRes.json()) as { data: { version: string } }
+    ).data.version;
+    expect(versionAfter).not.toBe(versionBefore);
+    await memberCtx.close();
+
+    // 5. Summary Tab (/reports) shows exact 3,100.00 balance (3000 + 1000 - 500 - 400) & creator closes the group
     await page.goto(`/funds/${fundId}/reports`);
-    await expect(page.getByText("฿3,500.00").first()).toBeVisible();
+    await expect(page.getByText("฿3,100.00").first()).toBeVisible();
 
     await page
       .getByRole("button", { name: "ยืนยันกระทบยอดและปิดกลุ่ม (จบทริป)" })

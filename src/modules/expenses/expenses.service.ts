@@ -35,6 +35,7 @@ import {
 import {
   PERMISSIONS,
   ROLE_CODES,
+  roleHasPermission,
 } from "@/modules/memberships/rbac.constants";
 import {
   createNotificationsService,
@@ -289,19 +290,12 @@ export class ExpensesService {
     transactionId: string | null;
     referenceNumber: string | null;
   }> {
-    // Members can record OUT_OF_POCKET shared expenses; FUND_MONEY requires EXPENSE_RECORD
-    const access =
-      input.fundingSource === "OUT_OF_POCKET"
-        ? await this.permissions.assertFundPermission(
-            actorUserId,
-            fundId,
-            PERMISSIONS.FUND_VIEW
-          )
-        : await this.permissions.assertFundPermission(
-            actorUserId,
-            fundId,
-            PERMISSIONS.EXPENSE_RECORD
-          );
+    // Check tenant membership first (FUND_VIEW), then verify write role against fund policy
+    const access = await this.permissions.assertFundPermission(
+      actorUserId,
+      fundId,
+      PERMISSIONS.FUND_VIEW
+    );
 
     const [fundRows, policyRows, categoryRows] = await Promise.all([
       this.db
@@ -337,6 +331,27 @@ export class ExpensesService {
         )
         .limit(1),
     ]);
+
+    const effectiveRole = access.fundRoleCode ?? access.orgRoleCode;
+    const hasExpenseRecordPerm =
+      roleHasPermission(access.orgRoleCode, PERMISSIONS.EXPENSE_RECORD) ||
+      (access.fundRoleCode !== null &&
+        roleHasPermission(access.fundRoleCode, PERMISSIONS.EXPENSE_RECORD));
+    const isReadOnlyRole =
+      effectiveRole === ROLE_CODES.VIEWER ||
+      effectiveRole === ROLE_CODES.AUDITOR;
+
+    if (input.fundingSource === "OUT_OF_POCKET") {
+      if (isReadOnlyRole) {
+        throw new ForbiddenError("บทบาทผู้ดู/ผู้ตรวจสอบไม่สามารถบันทึกรายจ่ายได้");
+      }
+    } else {
+      // FUND_MONEY: allow EXPENSE_RECORD roles, OR active non-readonly members in open groups (approvalMode === "NONE")
+      const isOpenGroup = policyRows[0]?.approvalMode === "NONE";
+      if (!hasExpenseRecordPerm && !(isOpenGroup && !isReadOnlyRole)) {
+        throw new ForbiddenError("บทบาทของคุณไม่มีสิทธิ์บันทึกรายจ่ายจากเงินกองกลาง");
+      }
+    }
 
     const fund = fundRows[0];
     if (!fund) {
@@ -602,10 +617,31 @@ export class ExpensesService {
     });
 
     if (created.status === "POSTED") {
-      await this.notifications.checkAndNotifyLowBalance(
-        access.organizationId,
-        fundId
-      );
+      await Promise.all([
+        this.notifications.notifyFundMembers({
+          organizationId: access.organizationId,
+          fundId,
+          excludeUserId: actorUserId,
+          type: "EXPENSE_POSTED",
+          title: `รายการจ่ายใหม่ใน "${fund.name}"`,
+          body: `${input.description} — ${input.amount} ${fund.currency} (ตัดยอดกองกลางแล้ว)`,
+          linkUrl: `/funds/${fundId}/expenses`,
+        }),
+        this.notifications.checkAndNotifyLowBalance(
+          access.organizationId,
+          fundId
+        ),
+      ]);
+    } else if (created.status === "APPROVED") {
+      await this.notifications.notifyFundMembers({
+        organizationId: access.organizationId,
+        fundId,
+        excludeUserId: actorUserId,
+        type: "EXPENSE_POSTED",
+        title: `รายการสำรองจ่ายหารเพื่อนใหม่ใน "${fund.name}"`,
+        body: `${input.description} — ${input.amount} ${fund.currency}`,
+        linkUrl: `/funds/${fundId}/settlements`,
+      });
     }
 
     return created;
