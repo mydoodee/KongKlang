@@ -15,6 +15,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ORG_TYPE_LABELS } from "@/lib/formatters";
+import { getJoinedDestination } from "@/lib/invite-redirect";
 import type { InvitationPreviewDTO } from "@/modules/memberships/membership.service";
 
 interface AcceptInviteCardProps {
@@ -22,6 +23,7 @@ interface AcceptInviteCardProps {
   preview: InvitationPreviewDTO;
   isAuthenticated: boolean;
   currentEmail?: string;
+  initialError?: string | null;
 }
 
 export function AcceptInviteCard({
@@ -29,10 +31,11 @@ export function AcceptInviteCard({
   preview,
   isAuthenticated,
   currentEmail,
+  initialError = null,
 }: AcceptInviteCardProps) {
   const router = useRouter();
   const [submitting, setSubmitting] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(initialError);
 
   const isPending = preview.status === "PENDING";
 
@@ -45,18 +48,25 @@ export function AcceptInviteCard({
         { method: "POST" }
       );
       const json = (await res.json()) as {
-        data?: { organizationId: string; fundId: string | null };
+        data?: {
+          organizationId: string;
+          organizationType?: string;
+          fundId: string | null;
+        };
         error?: { message?: string };
       };
       if (!res.ok) {
         setError(json.error?.message ?? "ไม่สามารถตอบรับคำเชิญได้");
         return;
       }
-      if (json.data?.fundId) {
-        router.push(`/funds/${json.data.fundId}/overview`);
-      } else {
-        router.push(`/groups/${preview.organizationId}`);
-      }
+      router.push(
+        getJoinedDestination({
+          organizationId: json.data?.organizationId ?? preview.organizationId,
+          organizationType:
+            json.data?.organizationType ?? preview.organizationType,
+          fundId: json.data?.fundId ?? null,
+        })
+      );
       router.refresh();
     } catch {
       setError("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้");
@@ -93,17 +103,18 @@ export function AcceptInviteCard({
         ) : !isAuthenticated ? (
           <div className="space-y-3">
             <Alert variant="info">
-              กรุณาเข้าสู่ระบบหรือสมัครสมาชิกก่อนตอบรับคำเชิญ
+              สมัครสมาชิกหรือเข้าสู่ระบบจากลิงก์นี้ได้เลย ระบบจะดึงคุณเข้ากลุ่ม{" "}
+              <strong>{preview.organizationName}</strong> ให้อัตโนมัติโดยไม่ต้องกรอกรหัสเข้าร่วม
             </Alert>
             <div className="grid gap-2 sm:grid-cols-2">
-              <Link href={`/login?next=${encodeURIComponent(`/invite/${token}`)}`}>
+              <Link href={`/register?invite=${encodeURIComponent(token)}`}>
                 <Button size="lg" fullWidth>
-                  เข้าสู่ระบบ
+                  สมัครสมาชิกและเข้าร่วม
                 </Button>
               </Link>
-              <Link href={`/register?next=${encodeURIComponent(`/invite/${token}`)}`}>
+              <Link href={`/login?invite=${encodeURIComponent(token)}`}>
                 <Button variant="secondary" size="lg" fullWidth>
-                  สมัครสมาชิกใหม่
+                  เข้าสู่ระบบเพื่อเข้าร่วม
                 </Button>
               </Link>
             </div>

@@ -204,4 +204,96 @@ test.describe("Phase 1 Group, Fund, Invitation, RBAC & Tenant Isolation", () => 
     await ctxB.close();
     await ctxC.close();
   });
+
+  test("registering from an invite link auto-joins the group without typing an invite code", async ({
+    browser,
+    baseURL,
+  }) => {
+    const suffix = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+    const password = "KongKlang2026";
+    const ownerEmail = `p1.linkowner.${suffix}@kongklang.test`;
+    const joinerEmail = `p1.linkjoiner.${suffix}@kongklang.test`;
+
+    // Owner creates an ACTIVITY_GROUP and generates an invite link
+    const ownerCtx = await browser.newContext({
+      baseURL,
+      extraHTTPHeaders: {
+        "x-forwarded-for": `198.51.103.${Math.floor(Math.random() * 200) + 1}`,
+      },
+    });
+    expect(
+      (
+        await ownerCtx.request.post("/api/v1/auth/register", {
+          data: { email: ownerEmail, password, displayName: "หัวหน้าทริป" },
+        })
+      ).status()
+    ).toBe(201);
+
+    const orgRes = await ownerCtx.request.post("/api/v1/organizations", {
+      data: {
+        name: `ทริปอัตโนมัติ ${suffix}`,
+        type: "ACTIVITY_GROUP",
+      },
+    });
+    expect(orgRes.status()).toBe(201);
+    const orgJson = (await orgRes.json()) as {
+      data: { organization: { id: string } };
+    };
+    const orgId = orgJson.data.organization.id;
+
+    const invRes = await ownerCtx.request.post(
+      `/api/v1/organizations/${orgId}/invitations`,
+      { data: { roleCode: "MEMBER" } }
+    );
+    expect(invRes.status()).toBe(201);
+    const invJson = (await invRes.json()) as {
+      data: { inviteUrl: string };
+    };
+    const invitePath = new URL(invJson.data.inviteUrl).pathname;
+
+    // Brand-new user opens the invite link, registers, and lands straight inside the group
+    const joinerCtx = await browser.newContext({
+      baseURL,
+      extraHTTPHeaders: {
+        "x-forwarded-for": `198.51.104.${Math.floor(Math.random() * 200) + 1}`,
+      },
+    });
+    const joinerPage = await joinerCtx.newPage();
+
+    await joinerPage.goto(invitePath);
+    await expect(
+      joinerPage.getByText(`ทริปอัตโนมัติ ${suffix}`).first()
+    ).toBeVisible();
+    await joinerPage
+      .getByRole("link", { name: "สมัครสมาชิกและเข้าร่วม" })
+      .click();
+
+    await expect(joinerPage).toHaveURL(/\/register\?invite=/);
+    await expect(
+      joinerPage.getByText("ไม่ต้องกรอกรหัสเข้าร่วม").first()
+    ).toBeVisible();
+
+    await joinerPage.getByLabel("ชื่อที่แสดง").fill("เพื่อนร่วมทริป");
+    await joinerPage.getByLabel("อีเมล").fill(joinerEmail);
+    await joinerPage.getByLabel("รหัสผ่าน", { exact: true }).fill(password);
+    await joinerPage.getByLabel("ยืนยันรหัสผ่าน").fill(password);
+    await joinerPage
+      .getByRole("button", { name: "สมัครสมาชิกและเข้าร่วมกลุ่ม" })
+      .click();
+
+    // Lands directly in the group page without ever typing an invite code
+    await expect(joinerPage).toHaveURL(new RegExp(`/groups/${orgId}$`));
+    await expect(
+      joinerPage.getByRole("heading", { name: `ทริปอัตโนมัติ ${suffix}` })
+    ).toBeVisible();
+
+    // Also visible in /groups list
+    await joinerPage.goto("/groups");
+    await expect(
+      joinerPage.getByText(`ทริปอัตโนมัติ ${suffix}`)
+    ).toBeVisible();
+
+    await ownerCtx.close();
+    await joinerCtx.close();
+  });
 });

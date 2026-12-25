@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { getJoinedDestination } from "@/lib/invite-redirect";
 
 export function JoinByCodeCard() {
   const router = useRouter();
@@ -33,7 +34,11 @@ export function JoinByCodeCard() {
         { method: "POST" }
       );
       const json = (await res.json()) as {
-        data?: { organizationId: string };
+        data?: {
+          organizationId: string;
+          organizationType?: string;
+          fundId?: string | null;
+        };
         error?: { message?: string };
       };
       if (!res.ok) {
@@ -43,7 +48,11 @@ export function JoinByCodeCard() {
       setCode("");
       router.push(
         json.data?.organizationId
-          ? `/groups/${json.data.organizationId}`
+          ? getJoinedDestination({
+              organizationId: json.data.organizationId,
+              organizationType: json.data.organizationType,
+              fundId: json.data.fundId ?? null,
+            })
           : "/groups"
       );
       router.refresh();

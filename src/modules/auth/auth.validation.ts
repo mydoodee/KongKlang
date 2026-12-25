@@ -22,15 +22,24 @@ export const displayNameSchema = z
   .min(2, "ชื่อที่แสดงต้องมีอย่างน้อย 2 ตัวอักษร")
   .max(120, "ชื่อที่แสดงต้องยาวไม่เกิน 120 ตัวอักษร");
 
+export const inviteTokenSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(256)
+  .optional();
+
 export const registerSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
   displayName: displayNameSchema,
+  inviteToken: inviteTokenSchema,
 });
 
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, "กรุณากรอกรหัสผ่าน").max(128),
+  inviteToken: inviteTokenSchema,
 });
 
 export const forgotPasswordSchema = z.object({

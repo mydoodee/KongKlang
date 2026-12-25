@@ -10,9 +10,11 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { getJoinedDestination } from "@/lib/invite-redirect";
 import { registerSchema } from "@/modules/auth/auth.validation";
 
 const registerFormSchema = registerSchema
+  .omit({ inviteToken: true })
   .extend({
     confirmPassword: z.string().min(1, "กรุณายืนยันรหัสผ่าน"),
   })
@@ -23,7 +25,17 @@ const registerFormSchema = registerSchema
 
 type RegisterFormValues = z.infer<typeof registerFormSchema>;
 
-export function RegisterForm({ nextUrl = "/dashboard" }: { nextUrl?: string }) {
+interface RegisterFormProps {
+  nextUrl?: string;
+  inviteToken?: string | null;
+  inviteOrgName?: string | null;
+}
+
+export function RegisterForm({
+  nextUrl = "/dashboard",
+  inviteToken = null,
+  inviteOrgName = null,
+}: RegisterFormProps) {
   const router = useRouter();
   const [serverError, setServerError] = React.useState<string | null>(null);
 
@@ -51,21 +63,48 @@ export function RegisterForm({ nextUrl = "/dashboard" }: { nextUrl?: string }) {
           displayName: values.displayName,
           email: values.email,
           password: values.password,
+          ...(inviteToken ? { inviteToken } : {}),
         }),
       });
       const json = (await response.json()) as {
+        data?: {
+          joinedOrganizationId?: string;
+          joinedOrganizationType?: string;
+          joinedFundId?: string | null;
+          inviteError?: string;
+        };
         error?: { message?: string };
       };
       if (!response.ok) {
         setServerError(json.error?.message ?? "สมัครสมาชิกไม่สำเร็จ");
         return;
       }
-      router.push(nextUrl);
+      if (json.data?.joinedOrganizationId) {
+        router.push(
+          getJoinedDestination({
+            organizationId: json.data.joinedOrganizationId,
+            organizationType: json.data.joinedOrganizationType,
+            fundId: json.data.joinedFundId ?? null,
+          })
+        );
+      } else if (json.data?.inviteError && inviteToken) {
+        router.push(
+          `/invite/${encodeURIComponent(inviteToken)}?error=${encodeURIComponent(json.data.inviteError)}`
+        );
+      } else {
+        router.push(nextUrl);
+      }
       router.refresh();
     } catch {
       setServerError("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง");
     }
   }
+
+  const loginHref = inviteToken
+    ? `/login?invite=${encodeURIComponent(inviteToken)}`
+    : nextUrl !== "/dashboard"
+      ? `/login?next=${encodeURIComponent(nextUrl)}`
+      : "/login";
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
@@ -144,17 +183,19 @@ export function RegisterForm({ nextUrl = "/dashboard" }: { nextUrl?: string }) {
         loading={isSubmitting}
         className="mt-2"
       >
-        {isSubmitting ? "กำลังสร้างบัญชี..." : "สมัครสมาชิก"}
+        {isSubmitting
+          ? inviteOrgName
+            ? "กำลังสร้างบัญชีและเข้ากลุ่ม..."
+            : "กำลังสร้างบัญชี..."
+          : inviteOrgName
+            ? "สมัครสมาชิกและเข้าร่วมกลุ่ม"
+            : "สมัครสมาชิก"}
       </Button>
 
       <p className="pt-2 text-center text-sm text-[#82747A]">
         มีบัญชีอยู่แล้ว?{" "}
         <Link
-          href={
-            nextUrl !== "/dashboard"
-              ? `/login?next=${encodeURIComponent(nextUrl)}`
-              : "/login"
-          }
+          href={loginHref}
           className="font-semibold text-[#D96C91] hover:text-[#C85B80] hover:underline"
         >
           เข้าสู่ระบบ

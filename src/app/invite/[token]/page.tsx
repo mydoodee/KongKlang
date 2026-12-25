@@ -15,10 +15,13 @@ export const dynamic = "force-dynamic";
 
 export default async function InviteAcceptPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ token: string }>;
+  searchParams: Promise<{ error?: string }>;
 }) {
-  const { token } = await params;
+  const [{ token }, sp] = await Promise.all([params, searchParams]);
+  const initialError = typeof sp.error === "string" ? sp.error : null;
   const user = await getCurrentUser();
   const membershipService = createMembershipService();
 
@@ -44,6 +47,7 @@ export default async function InviteAcceptPage({
             preview={preview}
             isAuthenticated={Boolean(user)}
             currentEmail={user?.email}
+            initialError={initialError}
           />
         ) : (
           <StateView

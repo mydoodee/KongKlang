@@ -383,15 +383,34 @@ export function MembersManager({
                 </div>
 
                 {canInvite && inv.status === "PENDING" ? (
-                  <Button
-                    variant="outline"
-                    size="md"
-                    loading={busyId === inv.id}
-                    onClick={() => handleRevokeInvite(inv.id)}
-                    className="text-[#C65C64]"
-                  >
-                    ยกเลิกคำเชิญ
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      onClick={() =>
+                        copyText(
+                          `inv-url-${inv.id}`,
+                          `${window.location.origin}/invite/${encodeURIComponent(inv.inviteCode)}`
+                        )
+                      }
+                    >
+                      {copiedKey === `inv-url-${inv.id}` ? (
+                        <Check className="h-4 w-4" />
+                      ) : (
+                        <Copy className="h-4 w-4" />
+                      )}
+                      คัดลอกลิงก์
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="md"
+                      loading={busyId === inv.id}
+                      onClick={() => handleRevokeInvite(inv.id)}
+                      className="text-[#C65C64]"
+                    >
+                      ยกเลิกคำเชิญ
+                    </Button>
+                  </div>
                 ) : null}
               </div>
             ))}

@@ -647,7 +647,11 @@ export class MembershipService {
     actorEmail: string,
     codeOrToken: string,
     meta: { ipAddress?: string; userAgent?: string } = {}
-  ): Promise<{ organizationId: string; fundId: string | null }> {
+  ): Promise<{
+    organizationId: string;
+    organizationType: string;
+    fundId: string | null;
+  }> {
     const found = await this.findInvitationByCodeOrToken(codeOrToken);
     if (!found) {
       throw new NotFoundError("ไม่พบคำเชิญหรือรหัสเชิญไม่ถูกต้อง");
@@ -762,6 +766,7 @@ export class MembershipService {
 
     return {
       organizationId: inv.organizationId,
+      organizationType: found.organizationType,
       fundId: inv.fundId,
     };
   }
