@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Building2, PiggyBank, Plus, Users } from "lucide-react";
+import { ArrowRight, PiggyBank, Plus, Users } from "lucide-react";
 import { JoinByCodeCard } from "@/components/organizations/join-by-code-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,25 +30,17 @@ export default async function GroupsListPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#382D32]">กลุ่มและองค์กร</h1>
+          <h1 className="text-2xl font-bold text-[#382D32]">กลุ่มของฉัน</h1>
           <p className="mt-1 text-sm text-[#82747A]">
-            พื้นที่ทำงานทั้งหมดที่คุณเป็นสมาชิก (ข้อมูลแยกอิสระต่อกลุ่ม/องค์กร)
+            กลุ่มทั้งหมดที่คุณเป็นสมาชิก (ข้อมูลแยกอิสระต่อกลุ่ม)
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/groups/new">
-            <Button size="md">
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              สร้างกลุ่ม
-            </Button>
-          </Link>
-          <Link href="/organizations/new">
-            <Button variant="secondary" size="md">
-              <Building2 className="h-4 w-4" aria-hidden="true" />
-              สร้างองค์กร
-            </Button>
-          </Link>
-        </div>
+        <Link href="/groups/new">
+          <Button size="md">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            สร้างกลุ่มใหม่
+          </Button>
+        </Link>
       </div>
 
       {orgs.length === 0 ? (
@@ -80,7 +72,7 @@ export default async function GroupsListPage() {
                       <div className="flex gap-1.5">
                         <Badge variant="primary">{org.myRoleLabel}</Badge>
                         {org.status === "ARCHIVED" ? (
-                          <Badge variant="neutral">Archived</Badge>
+                          <Badge variant="neutral">ปิดกลุ่มแล้ว</Badge>
                         ) : null}
                       </div>
                     </div>

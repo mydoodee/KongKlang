@@ -95,3 +95,62 @@ export type CreateOrganizationInput = z.infer<typeof createOrganizationSchema>;
 export type UpdateOrganizationInput = z.infer<typeof updateOrganizationSchema>;
 export type CreateDepartmentInput = z.infer<typeof createDepartmentSchema>;
 export type UpdateDepartmentInput = z.infer<typeof updateDepartmentSchema>;
+
+const optionalMoneySchema = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  .transform((val) => {
+    if (val === null || val === undefined) return null;
+    const trimmed = String(val).trim();
+    return trimmed.length > 0 ? trimmed : null;
+  })
+  .refine(
+    (val) => val === null || /^\d+(?:\.\d{1,2})?$/.test(val),
+    "จำนวนเงินต้องเป็นตัวเลขไม่ติดลบ ทศนิยมไม่เกิน 2 ตำแหน่ง"
+  )
+  .transform((val) => {
+    if (val === null) return null;
+    const [whole, frac = ""] = val.split(".");
+    return `${whole}.${frac.padEnd(2, "0")}`;
+  });
+
+const optionalDateOnlySchema = z
+  .union([z.string(), z.null(), z.undefined()])
+  .transform((val) => {
+    if (val === null || val === undefined) return null;
+    const trimmed = val.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  })
+  .refine(
+    (val) => val === null || /^\d{4}-\d{2}-\d{2}$/.test(val),
+    "รูปแบบวันที่ไม่ถูกต้อง (YYYY-MM-DD)"
+  );
+
+export const createGroupWithFundSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, "ชื่อกลุ่มต้องมีอย่างน้อย 2 ตัวอักษร")
+      .max(160, "ชื่อกลุ่มต้องยาวไม่เกิน 160 ตัวอักษร"),
+    description: z
+      .string()
+      .trim()
+      .max(1000, "รายละเอียดต้องยาวไม่เกิน 1,000 ตัวอักษร")
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : null)),
+    initialAmount: optionalMoneySchema.transform((v) => v ?? "0.00"),
+    targetAmount: optionalMoneySchema,
+    startDate: optionalDateOnlySchema,
+    endDate: optionalDateOnlySchema,
+  })
+  .refine(
+    (data) => !data.startDate || !data.endDate || data.startDate <= data.endDate,
+    {
+      message: "วันที่เริ่มต้นต้องไม่มากกว่าวันที่สิ้นสุด",
+      path: ["endDate"],
+    }
+  );
+
+export type CreateGroupWithFundInput = z.infer<
+  typeof createGroupWithFundSchema
+>;

@@ -38,24 +38,20 @@ export function QuickTransactionPicker({ funds }: { funds: FundSummaryDTO[] }) {
           <Button
             size="lg"
             fullWidth
-            onClick={() =>
-              router.push(`/funds/${selectedFundId}/transactions?action=in`)
-            }
+            onClick={() => router.push(`/funds/${selectedFundId}/income`)}
             className="bg-[#39866A] hover:bg-[#2F7058] shadow-none"
           >
             <ArrowDownLeft className="h-5 w-5" aria-hidden="true" />
-            บันทึกเงินเข้า / แจ้งโอน
+            เงินเข้า / อัปโหลดสลิป
           </Button>
           <Button
             variant="danger"
             size="lg"
             fullWidth
-            onClick={() =>
-              router.push(`/funds/${selectedFundId}/transactions?action=out`)
-            }
+            onClick={() => router.push(`/funds/${selectedFundId}/expenses`)}
           >
             <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
-            บันทึกรายจ่าย
+            เงินออก / สแกนสลิปจ่าย
           </Button>
         </div>
       </CardContent>

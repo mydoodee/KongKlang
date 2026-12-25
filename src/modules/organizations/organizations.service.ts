@@ -2,7 +2,11 @@ import crypto from "node:crypto";
 import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { getDb, type Database } from "@/db";
 import {
+  contributions,
   departments,
+  fundAccounts,
+  fundMembers,
+  fundPolicies,
   funds,
   organizationMembers,
   organizations,
@@ -10,10 +14,13 @@ import {
 } from "@/db/schema";
 import { ensureSystemRbacSeeded } from "@/db/seed-rbac";
 import { ConflictError, NotFoundError } from "@/lib/errors";
+import { toMinorUnits } from "@/lib/money";
 import {
   createAuditService,
   type AuditService,
 } from "@/modules/audit/audit.service";
+import { ensureDefaultExpenseCategories } from "@/modules/expenses/expenses.service";
+import { postTransactionWithJournalInTx } from "@/modules/ledger/ledger.service";
 import {
   createPermissionService,
   type PermissionService,
@@ -27,6 +34,7 @@ import {
 } from "@/modules/memberships/rbac.constants";
 import type {
   CreateDepartmentInput,
+  CreateGroupWithFundInput,
   CreateOrganizationInput,
   UpdateDepartmentInput,
   UpdateOrganizationInput,
@@ -327,6 +335,209 @@ export class OrganizationsService {
       fundCount: 0,
       createdAt: created.createdAt.toISOString(),
     };
+  }
+
+  /**
+   * Simplified single-step group creation:
+   * Atomically creates the Group (ACTIVITY_GROUP), its HYBRID fund (approvalMode=NONE),
+   * Chart of Accounts, Expense Categories, and optional Initial Fund Ledger entry.
+   */
+  async createGroupWithFund(
+    actorUserId: string,
+    input: CreateGroupWithFundInput,
+    meta: { ipAddress?: string; userAgent?: string } = {}
+  ): Promise<{ organizationId: string; fundId: string }> {
+    await ensureSystemRbacSeeded(this.db);
+
+    const roleRows = await this.db
+      .select({ id: roles.id, code: roles.code })
+      .from(roles)
+      .where(eq(roles.isSystem, true));
+    const orgOwnerRole = roleRows.find((r) => r.code === ROLE_CODES.ORG_OWNER);
+    const fundOwnerRole = roleRows.find((r) => r.code === ROLE_CODES.FUND_OWNER);
+    if (!orgOwnerRole || !fundOwnerRole) {
+      throw new Error("System owner roles are missing");
+    }
+
+    const slug = buildSlug(input.name);
+    const fundCode = `GRP-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+    const initialMinor = toMinorUnits(input.initialAmount);
+
+    const created = await this.db.transaction(async (tx) => {
+      const [org] = await tx
+        .insert(organizations)
+        .values({
+          name: input.name,
+          slug,
+          type: "ACTIVITY_GROUP",
+          description: input.description ?? null,
+          status: "ACTIVE",
+          createdBy: actorUserId,
+        })
+        .returning();
+
+      if (!org) {
+        throw new Error("Failed to create group");
+      }
+
+      await tx.insert(organizationMembers).values({
+        organizationId: org.id,
+        userId: actorUserId,
+        roleId: orgOwnerRole.id,
+        status: "ACTIVE",
+      });
+
+      const [fund] = await tx
+        .insert(funds)
+        .values({
+          organizationId: org.id,
+          code: fundCode,
+          name: input.name,
+          description: input.description ?? null,
+          type: "TRIP",
+          mode: "HYBRID",
+          currency: "THB",
+          initialAmount: input.initialAmount,
+          targetAmount: input.targetAmount ?? null,
+          startDate: input.startDate ?? null,
+          endDate: input.endDate ?? null,
+          status: "ACTIVE",
+          ownerUserId: actorUserId,
+          createdBy: actorUserId,
+        })
+        .returning();
+
+      if (!fund) {
+        throw new Error("Failed to create default fund for group");
+      }
+
+      await tx.insert(fundPolicies).values({
+        organizationId: org.id,
+        fundId: fund.id,
+        approvalMode: "NONE",
+        requireSeparationOfDuties: false,
+        managerApprovalLimit: "0.00",
+        singleApproverLimit: "0.00",
+        lowBalanceAlertAmount: null,
+        requireReceiptOverAmount: null,
+      });
+
+      await tx.insert(fundAccounts).values([
+        {
+          organizationId: org.id,
+          fundId: fund.id,
+          code: "1000",
+          name: "เงินสดและบัญชีเงินกองกลาง",
+          accountType: "ASSET",
+          currency: "THB",
+        },
+        {
+          organizationId: org.id,
+          fundId: fund.id,
+          code: "2000",
+          name: "ยอดสำรองจ่าย/ค้างชำระสมาชิก",
+          accountType: "LIABILITY",
+          currency: "THB",
+        },
+        {
+          organizationId: org.id,
+          fundId: fund.id,
+          code: "3000",
+          name: "เงินสมทบกองกลาง",
+          accountType: "EQUITY",
+          currency: "THB",
+        },
+        {
+          organizationId: org.id,
+          fundId: fund.id,
+          code: "5000",
+          name: "ค่าใช้จ่ายกองกลาง",
+          accountType: "EXPENSE",
+          currency: "THB",
+        },
+      ]);
+
+      await ensureDefaultExpenseCategories(tx, org.id, fund.id);
+
+      await tx.insert(fundMembers).values({
+        organizationId: org.id,
+        fundId: fund.id,
+        userId: actorUserId,
+        roleId: fundOwnerRole.id,
+        status: "ACTIVE",
+      });
+
+      if (initialMinor > BigInt(0)) {
+        const now = new Date();
+        const posted = await postTransactionWithJournalInTx(tx, {
+          organizationId: org.id,
+          fundId: fund.id,
+          type: "CONTRIBUTION",
+          amount: input.initialAmount,
+          currency: "THB",
+          description: "เงินตั้งต้นกองกลาง",
+          occurredAt: now,
+          actorUserId,
+          lines: [
+            {
+              accountCode: "1000",
+              debit: input.initialAmount,
+              credit: "0.00",
+              currency: "THB",
+              memo: "เงินตั้งต้นกองกลาง",
+            },
+            {
+              accountCode: "3000",
+              debit: "0.00",
+              credit: input.initialAmount,
+              currency: "THB",
+              memo: "เงินตั้งต้นกองกลาง",
+            },
+          ],
+        });
+
+        await tx.insert(contributions).values({
+          organizationId: org.id,
+          fundId: fund.id,
+          transactionId: posted.transactionId,
+          contributorUserId: actorUserId,
+          recordedByUserId: actorUserId,
+          reviewedByUserId: actorUserId,
+          type: "INITIAL_FUND",
+          amount: input.initialAmount,
+          currency: "THB",
+          paymentMethod: "CASH",
+          receivedAt: now,
+          note: "เงินตั้งต้นกองกลาง",
+          status: "CONFIRMED",
+          confirmedAt: now,
+        });
+      }
+
+      return { organizationId: org.id, fundId: fund.id };
+    });
+
+    await this.audit.record({
+      actorUserId,
+      organizationId: created.organizationId,
+      fundId: created.fundId,
+      action: "GROUP_WITH_FUND_CREATED",
+      entityType: "fund",
+      entityId: created.fundId,
+      newValues: {
+        name: input.name,
+        initialAmount: input.initialAmount,
+        targetAmount: input.targetAmount,
+        startDate: input.startDate,
+        endDate: input.endDate,
+        mode: "HYBRID",
+        approvalMode: "NONE",
+      },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+
+    return created;
   }
 
   async updateOrganization(

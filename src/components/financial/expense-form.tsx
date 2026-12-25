@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Paperclip, Split } from "lucide-react";
+import { ArrowUpRight, Split } from "lucide-react";
+import { SlipScannerDropzone } from "@/components/financial/slip-scanner-dropzone";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import type { ExpenseCategoryDTO } from "@/modules/expenses/expenses.service";
 import type { FundMemberDTO } from "@/modules/funds/funds.service";
+import type { ParsedSlipResultDTO } from "@/modules/slips/slip-parser.service";
 
 interface ExpenseFormProps {
   fundId: string;
@@ -69,6 +71,29 @@ export function ExpenseForm({
     setFundingSource(next);
     if (next === "OUT_OF_POCKET" && splitMethod === "NONE") {
       setSplitMethod("EQUAL");
+    }
+  }
+
+  function handleSlipParsed(parsed: ParsedSlipResultDTO) {
+    if (parsed.amount) {
+      setAmount(parsed.amount);
+    }
+    if (parsed.qrVerified || parsed.bankName) {
+      setPaymentMethod("BANK_TRANSFER");
+    }
+    if (parsed.vendorName && !vendorName.trim()) {
+      setVendorName(parsed.vendorName);
+    }
+    if (parsed.description && !description.trim()) {
+      setDescription(parsed.description);
+    }
+    if (parsed.suggestedCategoryCode) {
+      const matched = categories.find(
+        (c) => c.code.toUpperCase() === parsed.suggestedCategoryCode
+      );
+      if (matched) {
+        setCategoryId(matched.id);
+      }
     }
   }
 
@@ -179,6 +204,14 @@ export function ExpenseForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {message ? <Alert variant={message.type}>{message.text}</Alert> : null}
+
+      <SlipScannerDropzone
+        fundId={fundId}
+        mode="EXPENSE"
+        file={file}
+        onFileSelected={setFile}
+        onParsed={handleSlipParsed}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
@@ -360,20 +393,6 @@ export function ExpenseForm({
           </div>
         </div>
       ) : null}
-
-      <div>
-        <Label htmlFor="exp-file" className="flex items-center gap-1.5">
-          <Paperclip className="h-4 w-4 text-[#D96C91]" aria-hidden="true" />
-          แนบใบเสร็จ / สลิป (ถ่ายรูปหรือเลือกไฟล์ สูงสุด 5 MB)
-        </Label>
-        <input
-          id="exp-file"
-          type="file"
-          accept="image/jpeg,image/png,image/webp,application/pdf"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          className="block w-full rounded-xl border border-[#F0E4E8] bg-white px-3 py-2.5 text-sm text-[#382D32] file:mr-3 file:rounded-lg file:border-0 file:bg-[#FBE8EF] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#8E3556]"
-        />
-      </div>
 
       <Button
         type="submit"

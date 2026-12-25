@@ -124,10 +124,10 @@ export function FundClosingPanel({ checklist }: FundClosingPanelProps) {
           <div>
             <CardTitle className="flex items-center gap-2 text-base">
               <Lock className="h-4 w-4 text-[#D96C91]" aria-hidden="true" />
-              การปิดกองทุนและกระทบยอด (7 ขั้นตอน)
+              ปิดกลุ่มเมื่อจบทริป (กระทบยอดและปิดกองกลาง)
             </CardTitle>
             <CardDescription>
-              ตรวจสอบรายการค้าง กระทบยอดเงินจริง และสร้างรายงานปิดกองทุนอย่างถาวร
+              ตรวจสอบรายการค้าง กระทบยอดเงินจริง และสร้างใบสรุปยอดปิดทริปอย่างถาวร
             </CardDescription>
           </div>
           <Badge
@@ -358,8 +358,8 @@ export function FundClosingPanel({ checklist }: FundClosingPanelProps) {
                 >
                   <Lock className="h-4 w-4" aria-hidden="true" />
                   {submitting
-                    ? "กำลังบันทึกยอดปิดและปิดกองทุน..."
-                    : "ยืนยันกระทบยอดและปิดกองทุน (Closed)"}
+                    ? "กำลังบันทึกยอดปิดและปิดกลุ่ม..."
+                    : "ยืนยันกระทบยอดและปิดกลุ่ม (จบทริป)"}
                 </Button>
               </form>
             ) : null}

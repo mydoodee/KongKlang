@@ -43,33 +43,13 @@ export function FundForm({
   const [name, setName] = React.useState(fund?.name ?? "");
   const [description, setDescription] = React.useState(fund?.description ?? "");
   const [type, setType] = React.useState<FundDetailDTO["type"]>(
-    fund?.type ?? "GENERAL"
-  );
-  const [fundMode, setFundMode] = React.useState<FundDetailDTO["mode"]>(
-    fund?.mode ?? "SHARED_FUND"
+    fund?.type ?? "TRIP"
   );
   const [targetAmount, setTargetAmount] = React.useState(
     fund?.targetAmount ?? ""
   );
   const [startDate, setStartDate] = React.useState(fund?.startDate ?? "");
   const [endDate, setEndDate] = React.useState(fund?.endDate ?? "");
-  const [status, setStatus] = React.useState<FundDetailDTO["status"]>(
-    fund?.status ?? "ACTIVE"
-  );
-  const [approvalMode, setApprovalMode] = React.useState<
-    "NONE" | "THRESHOLD" | "ALL"
-  >(fund?.policy.approvalMode ?? "THRESHOLD");
-  const [requireSeparationOfDuties, setRequireSeparationOfDuties] =
-    React.useState(fund?.policy.requireSeparationOfDuties ?? true);
-  const [managerApprovalLimit, setManagerApprovalLimit] = React.useState(
-    fund?.policy.managerApprovalLimit ?? "1000.00"
-  );
-  const [singleApproverLimit, setSingleApproverLimit] = React.useState(
-    fund?.policy.singleApproverLimit ?? "5000.00"
-  );
-  const [lowBalanceAlertAmount, setLowBalanceAlertAmount] = React.useState(
-    fund?.policy.lowBalanceAlertAmount ?? ""
-  );
   const [submitting, setSubmitting] = React.useState(false);
   const [message, setMessage] = React.useState<{
     type: "success" | "danger";
@@ -85,14 +65,6 @@ export function FundForm({
         mode === "create" ? "/api/v1/funds" : `/api/v1/funds/${fund?.id}`;
       const method = mode === "create" ? "POST" : "PATCH";
 
-      const policyPayload = {
-        approvalMode,
-        requireSeparationOfDuties,
-        managerApprovalLimit: managerApprovalLimit || "1000.00",
-        singleApproverLimit: singleApproverLimit || "5000.00",
-        lowBalanceAlertAmount: lowBalanceAlertAmount || null,
-      };
-
       const body =
         mode === "create"
           ? {
@@ -102,28 +74,30 @@ export function FundForm({
               name,
               description,
               type,
-              mode: fundMode,
+              mode: "HYBRID" as const,
               currency: "THB",
               initialAmount: "0.00",
               targetAmount: targetAmount || null,
               startDate: startDate || null,
               endDate: endDate || null,
-              status: status === "DRAFT" ? "DRAFT" : "ACTIVE",
-              policy: policyPayload,
+              status: "ACTIVE" as const,
+              policy: {
+                approvalMode: "NONE" as const,
+                requireSeparationOfDuties: false,
+                managerApprovalLimit: "0.00",
+                singleApproverLimit: "0.00",
+                lowBalanceAlertAmount: null,
+              },
             }
           : {
               name,
               description,
               departmentId: departmentId || null,
               type,
-              mode: fundMode,
+              mode: "HYBRID" as const,
               targetAmount: targetAmount || null,
               startDate: startDate || null,
               endDate: endDate || null,
-              ...(fund?.permissions.canUpdateStatus ? { status } : {}),
-              ...(fund?.permissions.canUpdatePolicy
-                ? { policy: policyPayload }
-                : {}),
             };
 
       const res = await fetch(endpoint, {
@@ -138,7 +112,7 @@ export function FundForm({
       if (!res.ok) {
         setMessage({
           type: "danger",
-          text: json.error?.message ?? "ไม่สามารถบันทึกกองทุนได้",
+          text: json.error?.message ?? "ไม่สามารถบันทึกข้อมูลได้",
         });
         return;
       }
@@ -149,7 +123,7 @@ export function FundForm({
         return;
       }
 
-      setMessage({ type: "success", text: "บันทึกข้อมูลกองทุนเรียบร้อยแล้ว" });
+      setMessage({ type: "success", text: "บันทึกการตั้งค่าเรียบร้อยแล้ว" });
       router.refresh();
     } catch {
       setMessage({ type: "danger", text: "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้" });
@@ -164,7 +138,7 @@ export function FundForm({
 
       {mode === "create" ? (
         <div>
-          <Label htmlFor="fund-org">กลุ่มหรือองค์กร</Label>
+          <Label htmlFor="fund-org">กลุ่ม</Label>
           <Select
             id="fund-org"
             value={organizationId}
@@ -182,10 +156,10 @@ export function FundForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <Label htmlFor="fund-name">ชื่อกองทุน</Label>
+          <Label htmlFor="fund-name">ชื่อกลุ่ม / กองกลาง</Label>
           <Input
             id="fund-name"
-            placeholder="เช่น กองกลางทริปเชียงคาน, กองกลางฝ่ายการตลาด"
+            placeholder="เช่น เที่ยวเลย, ทริปเชียงคาน"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
@@ -193,50 +167,34 @@ export function FundForm({
         </div>
 
         <div>
-          <Label htmlFor="fund-code">รหัสกองทุน</Label>
-          <Input
-            id="fund-code"
-            placeholder="เช่น TRIP-2026, MKT-Q1"
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            disabled={mode === "edit"}
-            required
-          />
-        </div>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <Label htmlFor="fund-type">ประเภทกองทุน</Label>
+          <Label htmlFor="fund-type">ประเภทกิจกรรม</Label>
           <Select
             id="fund-type"
             value={type}
             onChange={(e) => setType(e.target.value as FundDetailDTO["type"])}
           >
-            <option value="GENERAL">ทั่วไป</option>
             <option value="TRIP">ทริปท่องเที่ยว</option>
-            <option value="FAMILY">ครอบครัว</option>
             <option value="ACTIVITY">กิจกรรม / งานเลี้ยง</option>
-            <option value="DEPARTMENT">แผนก</option>
+            <option value="FAMILY">ครอบครัว</option>
+            <option value="GENERAL">ทั่วไป</option>
             <option value="PROJECT">โครงการ</option>
-          </Select>
-        </div>
-
-        <div>
-          <Label htmlFor="fund-mode">รูปแบบการใช้งาน</Label>
-          <Select
-            id="fund-mode"
-            value={fundMode}
-            onChange={(e) =>
-              setFundMode(e.target.value as FundDetailDTO["mode"])
-            }
-          >
-            <option value="SHARED_FUND">เงินกองกลาง (Shared Fund)</option>
-            <option value="SHARED_EXPENSE">หารค่าใช้จ่าย (Shared Expense)</option>
-            <option value="HYBRID">ผสม (Hybrid)</option>
+            <option value="DEPARTMENT">แผนก</option>
           </Select>
         </div>
       </div>
+
+      {mode === "create" ? (
+        <div>
+          <Label htmlFor="fund-code">รหัสอ้างอิง</Label>
+          <Input
+            id="fund-code"
+            placeholder="เช่น TRIP-2026"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            required
+          />
+        </div>
+      ) : null}
 
       {departments.length > 0 ? (
         <div>
@@ -256,22 +214,13 @@ export function FundForm({
         </div>
       ) : null}
 
-      <div>
-        <Label htmlFor="fund-desc">คำอธิบาย (ไม่บังคับ)</Label>
-        <Textarea
-          id="fund-desc"
-          placeholder="ระบุรายละเอียดหรือกติกาการใช้เงินกองกลางนี้"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-        />
-      </div>
-
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <Label htmlFor="fund-target">เป้าหมาย / งบประมาณ (บาท)</Label>
           <Input
             id="fund-target"
             type="number"
+            inputMode="decimal"
             step="0.01"
             min="0"
             placeholder="เช่น 20000"
@@ -299,111 +248,22 @@ export function FundForm({
         </div>
       </div>
 
-      {mode === "edit" && fund?.permissions.canUpdateStatus ? (
-        <div>
-          <Label htmlFor="fund-status">สถานะกองทุน</Label>
-          <Select
-            id="fund-status"
-            value={status}
-            onChange={(e) =>
-              setStatus(e.target.value as FundDetailDTO["status"])
-            }
-          >
-            <option value="DRAFT">ฉบับร่าง (Draft)</option>
-            <option value="ACTIVE">เปิดใช้งาน (Active)</option>
-            <option value="FROZEN">ระงับชั่วคราว (Frozen)</option>
-            <option value="CLOSED">ปิดกองทุน (Closed)</option>
-            <option value="ARCHIVED">เก็บถาวร (Archived)</option>
-          </Select>
-        </div>
-      ) : null}
-
-      {mode === "create" || fund?.permissions.canUpdatePolicy ? (
-        <div className="space-y-4 rounded-2xl border border-[#F0E4E8] bg-[#FFF9FA] p-4">
-          <h3 className="text-sm font-semibold text-[#382D32]">
-            นโยบายการอนุมัติและแจ้งเตือน
-          </h3>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="policy-mode">รูปแบบการอนุมัติ</Label>
-              <Select
-                id="policy-mode"
-                value={approvalMode}
-                onChange={(e) =>
-                  setApprovalMode(
-                    e.target.value as "NONE" | "THRESHOLD" | "ALL"
-                  )
-                }
-              >
-                <option value="NONE">ไม่ต้องอนุมัติ</option>
-                <option value="THRESHOLD">อนุมัติตามวงเงิน</option>
-                <option value="ALL">ต้องอนุมัติทุกรายการ</option>
-              </Select>
-            </div>
-            <div>
-              <Label htmlFor="policy-low-alert">แจ้งเตือนเมื่อยอดต่ำกว่า (บาท)</Label>
-              <Input
-                id="policy-low-alert"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="เช่น 2000"
-                value={lowBalanceAlertAmount}
-                onChange={(e) => setLowBalanceAlertAmount(e.target.value)}
-              />
-            </div>
-          </div>
-
-          {approvalMode === "THRESHOLD" ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="policy-mgr-limit">
-                  วงเงินผู้จัดการกองทุน (บาท)
-                </Label>
-                <Input
-                  id="policy-mgr-limit"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={managerApprovalLimit}
-                  onChange={(e) => setManagerApprovalLimit(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="policy-single-limit">
-                  วงเงินผู้อนุมัติ 1 คน (บาท)
-                </Label>
-                <Input
-                  id="policy-single-limit"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={singleApproverLimit}
-                  onChange={(e) => setSingleApproverLimit(e.target.value)}
-                />
-              </div>
-            </div>
-          ) : null}
-
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-[#382D32]">
-            <input
-              type="checkbox"
-              checked={requireSeparationOfDuties}
-              onChange={(e) => setRequireSeparationOfDuties(e.target.checked)}
-              className="h-5 w-5 rounded accent-[#D96C91]"
-            />
-            <span>เปิดใช้ Separation of Duties (ผู้สร้างรายการไม่สามารถอนุมัติรายการตัวเอง)</span>
-          </label>
-        </div>
-      ) : null}
+      <div>
+        <Label htmlFor="fund-desc">คำอธิบาย (ไม่บังคับ)</Label>
+        <Textarea
+          id="fund-desc"
+          placeholder="ระบุรายละเอียดหรือเลขบัญชีรับโอนกองกลาง"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+      </div>
 
       <Button type="submit" size="lg" fullWidth loading={submitting}>
         {submitting
           ? "กำลังบันทึก..."
           : mode === "create"
-            ? "สร้างกองทุน"
-            : "บันทึกการตั้งค่ากองทุน"}
+            ? "สร้างกองกลาง"
+            : "บันทึกการตั้งค่า"}
       </Button>
     </form>
   );

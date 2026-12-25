@@ -2,14 +2,20 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, PiggyBank, Users } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowRight,
+  ArrowUpRight,
+  BarChart3,
+  PiggyBank,
+  Users,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import {
   formatCurrency,
-  FUND_MODE_LABELS,
   FUND_STATUS_LABELS,
 } from "@/lib/formatters";
 import type { FundSummaryDTO } from "@/modules/funds/funds.service";
@@ -93,33 +99,56 @@ export function DashboardFundSwitcher({ funds }: { funds: FundSummaryDTO[] }) {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#F0E4E8]">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#F0E4E8]">
           <div className="flex flex-wrap items-center gap-3 text-xs text-[#82747A]">
             <span className="inline-flex items-center gap-1">
               <Users className="h-3.5 w-3.5" aria-hidden="true" />
               สมาชิก {activeFund.memberCount} คน
             </span>
-            <span>·</span>
-            <span>
-              {FUND_MODE_LABELS[activeFund.mode] ?? activeFund.mode}
-            </span>
             {activeFund.targetAmount ? (
               <>
                 <span>·</span>
                 <span>
-                  เป้าหมาย{" "}
+                  งบประมาณ{" "}
                   {formatCurrency(activeFund.targetAmount, activeFund.currency)}
                 </span>
               </>
             ) : null}
           </div>
 
-          <Link href={`/funds/${activeFund.id}/overview`}>
-            <Button variant="secondary" size="md">
-              <span>เปิดกองทุน</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {activeFund.status === "ACTIVE" ? (
+              <>
+                <Link href={`/funds/${activeFund.id}/income`}>
+                  <Button
+                    size="md"
+                    className="bg-[#39866A] hover:bg-[#2F7058] shadow-none"
+                  >
+                    <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
+                    เงินเข้า
+                  </Button>
+                </Link>
+                <Link href={`/funds/${activeFund.id}/expenses`}>
+                  <Button variant="danger" size="md">
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    เงินออก
+                  </Button>
+                </Link>
+              </>
+            ) : null}
+            <Link href={`/funds/${activeFund.id}/reports`}>
+              <Button variant="outline" size="md">
+                <BarChart3 className="h-4 w-4" aria-hidden="true" />
+                สรุปยอด
+              </Button>
+            </Link>
+            <Link href={`/funds/${activeFund.id}/overview`}>
+              <Button variant="secondary" size="md">
+                <span>เข้ากลุ่ม</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </Link>
+          </div>
         </div>
       </CardContent>
     </Card>

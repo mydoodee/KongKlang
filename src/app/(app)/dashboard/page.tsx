@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
-  Building2,
   CheckCircle2,
   Clock,
   PiggyBank,
@@ -93,20 +92,6 @@ export default async function DashboardPage() {
               สร้างกลุ่มใหม่
             </Button>
           </Link>
-          <Link href="/organizations/new">
-            <Button variant="secondary" size="md">
-              <Building2 className="h-4 w-4" aria-hidden="true" />
-              สร้างองค์กร
-            </Button>
-          </Link>
-          {canCreateAnyFund ? (
-            <Link href="/funds/new">
-              <Button variant="outline" size="md">
-                <PiggyBank className="h-4 w-4" aria-hidden="true" />
-                สร้างกองกลาง
-              </Button>
-            </Link>
-          ) : null}
         </div>
       </section>
 
@@ -115,19 +100,12 @@ export default async function DashboardPage() {
         <div className="grid gap-5 lg:grid-cols-2">
           <StateView
             kind="empty"
-            title="เริ่มต้นสร้างกลุ่มหรือองค์กรแรกของคุณ"
-            description="สร้างกลุ่มเพื่อน ทริปท่องเที่ยว ครอบครัว หรือองค์กร เพื่อตั้งกองกลางและเชิญสมาชิกมาร่วมตรวจสอบได้อย่างโปร่งใส"
+            title="เริ่มต้นสร้างกลุ่มแรกของคุณ"
+            description="สร้างกลุ่มเพื่อน ทริปท่องเที่ยว หรือครอบครัว ตั้งเงินกองกลาง งบประมาณ และเชิญเพื่อนเข้าร่วมได้ทันที"
             action={
-              <div className="flex flex-wrap justify-center gap-2.5">
-                <Link href="/groups/new">
-                  <Button size="lg">สร้างกลุ่มแรก</Button>
-                </Link>
-                <Link href="/organizations/new">
-                  <Button variant="secondary" size="lg">
-                    สร้างองค์กร
-                  </Button>
-                </Link>
-              </div>
+              <Link href="/groups/new">
+                <Button size="lg">สร้างกลุ่มแรก</Button>
+              </Link>
             }
           />
           <JoinByCodeCard />

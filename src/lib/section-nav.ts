@@ -9,10 +9,10 @@ export function getFundNavItems(
 ): SubNavItem[] {
   const items: SubNavItem[] = [
     { href: `/funds/${fundId}/overview`, label: "ภาพรวม" },
-    { href: `/funds/${fundId}/transactions`, label: "รายการเงิน" },
-    { href: `/funds/${fundId}/approvals`, label: "อนุมัติ" },
+    { href: `/funds/${fundId}/income`, label: "เงินเข้า" },
+    { href: `/funds/${fundId}/expenses`, label: "เงินออก" },
     { href: `/funds/${fundId}/settlements`, label: "หารยอด" },
-    { href: `/funds/${fundId}/reports`, label: "รายงาน" },
+    { href: `/funds/${fundId}/reports`, label: "สรุปยอด" },
     { href: `/funds/${fundId}/members`, label: "สมาชิก" },
     { href: `/funds/${fundId}/settings`, label: "ตั้งค่า" },
   ];

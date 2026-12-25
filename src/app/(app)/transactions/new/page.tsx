@@ -29,11 +29,11 @@ export default async function QuickNewTransactionPage() {
       {activeFunds.length === 0 ? (
         <StateView
           kind="empty"
-          title="ยังไม่มีกองกลางที่เปิดใช้งาน"
-          description="สร้างกองกลางก่อนจึงจะสามารถบันทึกเงินเข้าหรือรายจ่ายได้"
+          title="ยังไม่มีกลุ่มที่เปิดใช้งาน"
+          description="สร้างกลุ่มก่อนจึงจะสามารถบันทึกเงินเข้าหรือรายจ่ายได้"
           action={
-            <Link href="/funds/new">
-              <Button size="lg">สร้างกองกลาง</Button>
+            <Link href="/groups/new">
+              <Button size="lg">สร้างกลุ่มใหม่</Button>
             </Link>
           }
         />

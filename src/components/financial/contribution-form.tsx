@@ -2,13 +2,15 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDownLeft, Paperclip } from "lucide-react";
+import { ArrowDownLeft } from "lucide-react";
+import { SlipScannerDropzone } from "@/components/financial/slip-scanner-dropzone";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import type { FundMemberDTO } from "@/modules/funds/funds.service";
+import type { ParsedSlipResultDTO } from "@/modules/slips/slip-parser.service";
 
 interface ContributionFormProps {
   fundId: string;
@@ -45,6 +47,18 @@ export function ContributionForm({
     type: "success" | "danger";
     text: string;
   } | null>(null);
+
+  function handleSlipParsed(parsed: ParsedSlipResultDTO) {
+    if (parsed.amount) {
+      setAmount(parsed.amount);
+    }
+    if (parsed.qrVerified || parsed.bankName) {
+      setPaymentMethod("BANK_TRANSFER");
+    }
+    if (parsed.description && !note.trim()) {
+      setNote(parsed.description);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -119,7 +133,7 @@ export function ContributionForm({
         text:
           json.data.contribution.status === "CONFIRMED"
             ? `บันทึกและยืนยันเงินเข้าเรียบร้อย (${json.data.contribution.referenceNumber ?? ""})`
-            : "ส่งคำขอแจ้งโอนเงินเรียบร้อยแล้ว รอผู้จัดการกองทุนตรวจสอบและยืนยัน",
+            : "ส่งคำขอแจ้งโอนเงินเรียบร้อยแล้ว รอผู้ดูแลกลุ่มตรวจสอบและยืนยัน",
       });
       router.refresh();
       onSuccess?.();
@@ -134,6 +148,14 @@ export function ContributionForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       {message ? <Alert variant={message.type}>{message.text}</Alert> : null}
 
+      <SlipScannerDropzone
+        fundId={fundId}
+        mode="INCOME"
+        file={file}
+        onFileSelected={setFile}
+        onParsed={handleSlipParsed}
+      />
+
       {canDirectConfirm ? (
         <div>
           <Label htmlFor="contrib-mode">รูปแบบการบันทึก</Label>
@@ -145,7 +167,7 @@ export function ContributionForm({
             }
           >
             <option value="DIRECT_CONFIRM">
-              บันทึกและยืนยันเข้าบัญชีทันที (Post Ledger)
+              บันทึกและยืนยันเข้ากองกลางทันที
             </option>
             <option value="SUBMIT_REQUEST">ส่งเป็นรายการรอตรวจสอบ</option>
           </Select>
@@ -184,7 +206,7 @@ export function ContributionForm({
             }
           >
             <option value="MEMBER_CONTRIBUTION">เงินสมทบกองกลาง</option>
-            <option value="INITIAL_FUND">เงินตั้งต้นกองทุน</option>
+            <option value="INITIAL_FUND">เงินตั้งต้นกองกลาง</option>
             <option value="REFUND">เงินคืนจากร้านค้า/ยกเลิกรายการ</option>
             <option value="OTHER">อื่น ๆ</option>
           </Select>
@@ -232,23 +254,9 @@ export function ContributionForm({
         <Label htmlFor="contrib-note">หมายเหตุ (ไม่บังคับ)</Label>
         <Input
           id="contrib-note"
-          placeholder="เช่น เงินกองกลางรอบเดือน ธ.ค."
+          placeholder="เช่น เงินกองกลางรอบแรก หรือชื่อผู้โอน"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-        />
-      </div>
-
-      <div>
-        <Label htmlFor="contrib-file" className="flex items-center gap-1.5">
-          <Paperclip className="h-4 w-4 text-[#D96C91]" aria-hidden="true" />
-          แนบสลิปโอนเงิน (JPEG, PNG, WebP, PDF สูงสุด 5 MB)
-        </Label>
-        <input
-          id="contrib-file"
-          type="file"
-          accept="image/jpeg,image/png,image/webp,application/pdf"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          className="block w-full rounded-xl border border-[#F0E4E8] bg-white px-3 py-2.5 text-sm text-[#382D32] file:mr-3 file:rounded-lg file:border-0 file:bg-[#FBE8EF] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#8E3556]"
         />
       </div>
 

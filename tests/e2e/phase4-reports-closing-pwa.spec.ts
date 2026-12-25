@@ -365,7 +365,7 @@ test.describe("Phase 4 Reports, Export, Audit Log RBAC, 7-Step Fund Closing & PW
       .fill("นับเงินสดจริงครบ 3,800 บาท และรับทราบยอดค้างระหว่างสมาชิก");
     await ownerPage.getByRole("checkbox").check();
     await ownerPage
-      .getByRole("button", { name: "ยืนยันกระทบยอดและปิดกองทุน (Closed)" })
+      .getByRole("button", { name: "ยืนยันกระทบยอดและปิดกลุ่ม (จบทริป)" })
       .click();
 
     await expect(

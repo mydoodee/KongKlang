@@ -14,7 +14,7 @@ import { createReportsService } from "@/modules/reports/reports.service";
 import { reportQuerySchema } from "@/modules/reports/reports.validation";
 
 export const metadata: Metadata = {
-  title: "รายงานและการปิดกองทุน",
+  title: "สรุปยอดและปิดกลุ่ม",
 };
 
 export const dynamic = "force-dynamic";
@@ -65,7 +65,7 @@ export default async function FundReportsPage({
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold text-[#382D32]">
-              รายงานและปิดกองทุน — {fund.name}
+              สรุปยอด — {fund.name}
             </h1>
             <Badge variant="primary">{fund.myRoleLabel}</Badge>
             <Badge variant={fund.status === "CLOSED" ? "neutral" : "success"}>

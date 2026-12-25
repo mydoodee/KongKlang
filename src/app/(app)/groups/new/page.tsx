@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { OrganizationForm } from "@/components/organizations/organization-form";
+import { CreateGroupWizard } from "@/components/groups/create-group-wizard";
 import {
   Card,
   CardContent,
@@ -29,11 +29,11 @@ export default function NewGroupPage() {
         <CardHeader>
           <CardTitle>สร้างกลุ่มใหม่</CardTitle>
           <CardDescription>
-            เหมาะสำหรับกลุ่มเพื่อน ครอบครัว ทริปท่องเที่ยว หรือกิจกรรมร่วมกัน
+            ตั้งชื่อกลุ่ม เงินกองกลางตั้งต้น งบประมาณ และวันที่เริ่ม–สิ้นสุดได้ในขั้นตอนเดียว
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <OrganizationForm mode="create" defaultType="PERSONAL_GROUP" />
+          <CreateGroupWizard />
         </CardContent>
       </Card>
     </div>

@@ -1,10 +1,11 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { getDb, type Database } from "@/db";
 import {
   contributions,
   expenses,
   fundClosings,
   funds,
+  organizations,
   settlements,
   type FundClosingReportSnapshot,
 } from "@/db/schema";
@@ -398,6 +399,31 @@ export class FundClosingService {
             eq(funds.organizationId, access.organizationId)
           )
         );
+
+      // If this group has no other active funds (typical trip/group), mark the group closed/archived too
+      const otherActiveFunds = await tx
+        .select({ id: funds.id })
+        .from(funds)
+        .where(
+          and(
+            eq(funds.organizationId, access.organizationId),
+            ne(funds.id, fundId),
+            eq(funds.status, "ACTIVE")
+          )
+        )
+        .limit(1);
+
+      if (otherActiveFunds.length === 0) {
+        await tx
+          .update(organizations)
+          .set({ status: "ARCHIVED", updatedAt: now })
+          .where(
+            and(
+              eq(organizations.id, access.organizationId),
+              ne(organizations.type, "ORGANIZATION")
+            )
+          );
+      }
     });
 
     await this.audit.record({
