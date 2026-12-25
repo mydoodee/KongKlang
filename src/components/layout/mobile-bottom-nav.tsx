@@ -53,21 +53,13 @@ export function MobileBottomNav({ onComingSoon }: MobileBottomNavProps) {
         </Link>
 
         <div className="flex flex-col items-center justify-center">
-          <button
-            type="button"
+          <Link
+            href="/transactions/new"
             aria-label="เพิ่มรายการ"
-            onClick={() =>
-              onComingSoon({
-                label: "เพิ่มรายการเงินเข้า/ออก",
-                phase: "Phase 2",
-                description:
-                  "การบันทึกเงินเข้า รายจ่าย แนบหลักฐาน และบัญชี Double-entry Ledger จะเปิดใช้งานใน Phase 2",
-              })
-            }
-            className="flex h-12 w-12 -mt-4 items-center justify-center rounded-2xl bg-[#D96C91] text-white shadow-[0_6px_16px_-4px_rgba(217,108,145,0.55)] transition-colors hover:bg-[#C85B80] active:bg-[#B94F74] cursor-pointer"
+            className="flex h-12 w-12 -mt-4 items-center justify-center rounded-2xl bg-[#D96C91] text-white shadow-[0_6px_16px_-4px_rgba(217,108,145,0.55)] transition-colors hover:bg-[#C85B80] active:bg-[#B94F74]"
           >
             <Plus className="h-6 w-6" aria-hidden="true" />
-          </button>
+          </Link>
           <span className="mt-1 text-[11px] font-medium text-[#82747A]">
             เพิ่มรายการ
           </span>

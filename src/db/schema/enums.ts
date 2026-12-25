@@ -82,3 +82,56 @@ export const fundAccountTypeEnum = pgEnum("fund_account_type", [
   "INCOME",
   "EXPENSE",
 ]);
+
+// Phase 2 — Financial Core enums
+export const paymentMethodEnum = pgEnum("payment_method", [
+  "CASH",
+  "BANK_TRANSFER",
+  "CARD",
+  "OTHER",
+]);
+
+export const contributionTypeEnum = pgEnum("contribution_type", [
+  "MEMBER_CONTRIBUTION",
+  "INITIAL_FUND",
+  "REFUND",
+  "OTHER",
+]);
+
+export const contributionStatusEnum = pgEnum("contribution_status", [
+  "DRAFT",
+  "SUBMITTED",
+  "UNDER_REVIEW",
+  "CONFIRMED",
+  "REJECTED",
+  "CANCELLED",
+]);
+
+export const expenseStatusEnum = pgEnum("expense_status", [
+  "DRAFT",
+  "SUBMITTED",
+  "PENDING_APPROVAL",
+  "APPROVED",
+  "REJECTED",
+  "POSTED",
+  "VOIDED",
+]);
+
+export const transactionTypeEnum = pgEnum("transaction_type", [
+  "CONTRIBUTION",
+  "EXPENSE",
+  "REVERSAL",
+]);
+
+export const journalStatusEnum = pgEnum("journal_status", ["POSTED"]);
+
+export const attachmentEntityTypeEnum = pgEnum("attachment_entity_type", [
+  "CONTRIBUTION",
+  "EXPENSE",
+  "TRANSACTION",
+]);
+
+export const storageProviderEnum = pgEnum("storage_provider", [
+  "VERCEL_BLOB",
+  "POSTGRES_PRIVATE",
+]);

@@ -12,7 +12,10 @@ test.describe("Phase 1 Group, Fund, Invitation, RBAC & Tenant Isolation", () => 
     const userCEmail = `p1.outsider.${suffix}@kongklang.test`;
 
     // Context A: Organization & Fund Owner
-    const ctxA = await browser.newContext({ baseURL });
+    const ctxA = await browser.newContext({
+      baseURL,
+      extraHTTPHeaders: { "x-forwarded-for": `198.51.100.${Math.floor(Math.random() * 200) + 1}` },
+    });
     const pageA = await ctxA.newPage();
 
     // 1. Register User A via API & verify profile update
@@ -116,7 +119,10 @@ test.describe("Phase 1 Group, Fund, Invitation, RBAC & Tenant Isolation", () => 
     expect(inviteCode).toMatch(/^KK-/);
 
     // Context B: Invited Member
-    const ctxB = await browser.newContext({ baseURL });
+    const ctxB = await browser.newContext({
+      baseURL,
+      extraHTTPHeaders: { "x-forwarded-for": `198.51.101.${Math.floor(Math.random() * 200) + 1}` },
+    });
     const regB = await ctxB.request.post("/api/v1/auth/register", {
       data: {
         email: userBEmail,
@@ -150,7 +156,10 @@ test.describe("Phase 1 Group, Fund, Invitation, RBAC & Tenant Isolation", () => 
     expect(createDeptB.status()).toBe(403);
 
     // Context C: Outsider from another tenant (Cross-Tenant IDOR verification)
-    const ctxC = await browser.newContext({ baseURL });
+    const ctxC = await browser.newContext({
+      baseURL,
+      extraHTTPHeaders: { "x-forwarded-for": `198.51.102.${Math.floor(Math.random() * 200) + 1}` },
+    });
     const regC = await ctxC.request.post("/api/v1/auth/register", {
       data: {
         email: userCEmail,

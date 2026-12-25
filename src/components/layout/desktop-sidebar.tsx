@@ -52,6 +52,12 @@ export function DesktopSidebar({
       isActive: pathname.startsWith("/funds"),
     },
     {
+      href: "/transactions/new",
+      label: "เพิ่มรายการ",
+      Icon: PlusCircle,
+      isActive: pathname.startsWith("/transactions"),
+    },
+    {
       href: "/groups",
       label: "กลุ่มและองค์กร",
       Icon: Building2,
@@ -67,14 +73,6 @@ export function DesktopSidebar({
   ];
 
   const futureItems = [
-    {
-      key: "add",
-      label: "เพิ่มรายการ",
-      phase: "Phase 2",
-      description:
-        "การบันทึกเงินเข้า รายจ่าย แนบหลักฐาน และบัญชี Double-entry Ledger จะเปิดใช้งานใน Phase 2",
-      Icon: PlusCircle,
-    },
     {
       key: "activity",
       label: "กิจกรรม",

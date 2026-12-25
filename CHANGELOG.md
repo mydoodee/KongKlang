@@ -2,6 +2,16 @@
 
 All notable changes to **KongKlang (กองกลาง)** will be documented in this file.
 
+## [0.3.0] — Phase 2 (Financial Core)
+
+### Added
+- Database migration `0002_phase2_financial_core.sql` adding 7 financial tables: `expense_categories`, `transactions`, `journal_entries`, `journal_lines` (with single-side positive DB Check constraints), `contributions`, `expenses`, and `attachments`.
+- Implemented exact integer minor-unit (Satang) money arithmetic (`src/lib/money.ts`), request-scoped `Idempotency-Key` guard (`src/lib/idempotency.ts`), and Magic Bytes MIME verification (`src/lib/file-security.ts`).
+- Implemented Double-entry Ledger engine (`src/modules/ledger/ledger.service.ts`) with atomic DB transaction posting, balanced Debit=Credit verification, immutable journal entries, Reversal workflow with mandatory reason, and ledger-derived Balance Summaries.
+- Implemented Contribution / Money In (direct confirmation + member slip submission/confirmation/rejection/cancellation), Expense / Money Out (default + custom categories, policy threshold check for `PENDING_APPROVAL`, immutable posted entries), and Private Attachments powered by Vercel Blob Private Access (`@vercel/blob`) with authenticated tenant-checked streaming.
+- Wired Mobile Bottom Nav center `+` button to `/transactions/new`, added `/funds/[fundId]/transactions` and `/funds/[fundId]/transactions/[transactionId]`, and updated Dashboard & Fund Overview to display live Ledger balances.
+- Added unit tests for exact decimal arithmetic, Double-entry invariants, and Magic Bytes security plus Phase 2 Playwright Mobile/Desktop E2E tests.
+
 ## [0.2.0] — Phase 1 (Group & Fund)
 
 ### Added

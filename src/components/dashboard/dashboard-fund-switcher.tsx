@@ -71,7 +71,10 @@ export function DashboardFundSwitcher({ funds }: { funds: FundSummaryDTO[] }) {
             {formatCurrency(activeFund.confirmedBalance, activeFund.currency)}
           </p>
           <p className="mt-1.5 text-xs text-[#82747A]">
-            ยอดคงเหลือคำนวณจากรายการที่ยืนยันในสมุดบัญชีเท่านั้น (เปิดบันทึกรายการใน Phase 2)
+            คำนวณจากสมุดบัญชี Double-entry เฉพาะรายการที่ยืนยันแล้ว
+            {activeFund.pendingContributionCount > 0
+              ? ` · มีแจ้งโอนรอตรวจสอบ ${activeFund.pendingContributionCount} รายการ`
+              : ""}
           </p>
         </div>
 
@@ -79,13 +82,13 @@ export function DashboardFundSwitcher({ funds }: { funds: FundSummaryDTO[] }) {
           <div className="rounded-xl border border-[#F0E4E8] p-3">
             <p className="text-xs text-[#82747A]">เงินเข้า (ยืนยันแล้ว)</p>
             <p className="mt-1 font-semibold text-[#39866A] tabular-nums">
-              {formatCurrency("0.00", activeFund.currency)}
+              +{formatCurrency(activeFund.totalConfirmedIn, activeFund.currency)}
             </p>
           </div>
           <div className="rounded-xl border border-[#F0E4E8] p-3">
             <p className="text-xs text-[#82747A]">เงินออก (ยืนยันแล้ว)</p>
             <p className="mt-1 font-semibold text-[#C65C64] tabular-nums">
-              {formatCurrency("0.00", activeFund.currency)}
+              -{formatCurrency(activeFund.totalConfirmedOut, activeFund.currency)}
             </p>
           </div>
         </div>

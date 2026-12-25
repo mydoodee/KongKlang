@@ -10,10 +10,12 @@
 
 - **Phase 0 — Foundation** ✅ เสร็จสมบูรณ์
 - **Phase 1 — Group & Fund** ✅ เสร็จสมบูรณ์
-  - User Profile + ส่งอีเมลยืนยันซ้ำ (Resend verified domain `kongklang.growkub.com`)
-  - Group / Organization & Departments (Multi-tenant isolation)
-  - Membership, Invitations (ลิงก์เชิญ + รหัสเชิญ `KK-XXXXXX`) และ RBAC 9 บทบาท
-  - Fund Management (`funds`, `fund_policies`, `fund_members`, `fund_accounts`) และ Mobile Dashboard
+- **Phase 2 — Financial Core** ✅ เสร็จสมบูรณ์
+  - Double-entry Ledger (`transactions`, `journal_entries`, `journal_lines`), Exact Decimal arithmetic, Idempotency Key และ Reversal พร้อมเหตุผล
+  - Contribution (เงินเข้า + สมาชิกส่งแจ้งโอนพร้อมสลิป + ผู้จัดการยืนยัน/ปฏิเสธ)
+  - Expense (รายจ่าย + หมวดรายจ่าย + ตรวจวงเงินตาม Policy)
+  - Private Attachments ผ่าน Vercel Blob Private Access (ตรวจ Magic Bytes และสิทธิ์ฝั่ง Server)
+  - Balance Summary & Transaction History คำนวณจาก Ledger จริงทุกหน้า
 
 เอกสารเพิ่มเติม:
 - [Permission Matrix](./docs/PERMISSION_MATRIX.md)

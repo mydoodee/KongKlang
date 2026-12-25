@@ -35,6 +35,7 @@ export default async function FundSettingsPage({
 
   const navItems = [
     { href: `/funds/${fundId}/overview`, label: "ภาพรวม" },
+    { href: `/funds/${fundId}/transactions`, label: "รายการเงิน" },
     { href: `/funds/${fundId}/members`, label: "สมาชิก" },
     { href: `/funds/${fundId}/settings`, label: "ตั้งค่าและนโยบาย" },
   ];

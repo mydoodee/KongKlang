@@ -23,6 +23,11 @@ import {
   createAuditService,
   type AuditService,
 } from "@/modules/audit/audit.service";
+import { ensureDefaultExpenseCategories } from "@/modules/expenses/expenses.service";
+import {
+  createLedgerService,
+  type LedgerService,
+} from "@/modules/ledger/ledger.service";
 import {
   createPermissionService,
   type PermissionService,
@@ -54,8 +59,12 @@ export interface FundSummaryDTO {
   currency: string;
   initialAmount: string;
   targetAmount: string | null;
-  // Derived from confirmed Ledger entries (Phase 2). Never stored as a directly editable column.
+  // Derived strictly from POSTED Ledger entries. Never stored as a mutable column.
   confirmedBalance: string;
+  totalConfirmedIn: string;
+  totalConfirmedOut: string;
+  pendingContributionCount: number;
+  pendingExpenseCount: number;
   startDate: string | null;
   endDate: string | null;
   status: "DRAFT" | "ACTIVE" | "FROZEN" | "CLOSED" | "ARCHIVED";
@@ -101,6 +110,8 @@ export interface FundDetailDTO extends FundSummaryDTO {
     canUpdatePolicy: boolean;
     canUpdateStatus: boolean;
     canManageMembers: boolean;
+    canRecordContribution: boolean;
+    canRecordExpense: boolean;
   };
 }
 
@@ -119,7 +130,8 @@ export class FundsService {
   constructor(
     private readonly db: Database = getDb(),
     private readonly permissions: PermissionService = createPermissionService(),
-    private readonly audit: AuditService = createAuditService()
+    private readonly audit: AuditService = createAuditService(),
+    private readonly ledger: LedgerService = createLedgerService()
   ) {}
 
   async listUserFunds(
@@ -197,6 +209,9 @@ export class FundsService {
       );
     });
 
+    const visibleFundIds = visibleRows.map((r) => r.fund.id);
+    const balancesMap = await this.ledger.getFundBalancesMap(visibleFundIds);
+
     const summaries = await Promise.all(
       visibleRows.map(async (row) => {
         const countRows = await this.db
@@ -214,6 +229,8 @@ export class FundsService {
           orgRoleByOrgId.get(row.fund.organizationId) ??
           ROLE_CODES.VIEWER;
 
+        const bal = balancesMap.get(row.fund.id);
+
         return {
           id: row.fund.id,
           organizationId: row.fund.organizationId,
@@ -228,7 +245,11 @@ export class FundsService {
           currency: row.fund.currency,
           initialAmount: row.fund.initialAmount,
           targetAmount: row.fund.targetAmount,
-          confirmedBalance: "0.00",
+          confirmedBalance: bal?.confirmedBalance ?? "0.00",
+          totalConfirmedIn: bal?.totalConfirmedIn ?? "0.00",
+          totalConfirmedOut: bal?.totalConfirmedOut ?? "0.00",
+          pendingContributionCount: bal?.pendingContributionCount ?? 0,
+          pendingExpenseCount: bal?.pendingExpenseCount ?? 0,
           startDate: row.fund.startDate,
           endDate: row.fund.endDate,
           status: row.fund.status,
@@ -275,7 +296,7 @@ export class FundsService {
       throw new NotFoundError("ไม่พบกองทุนที่ต้องการ");
     }
 
-    const [policyRows, memberRows, accountRows] = await Promise.all([
+    const [policyRows, memberRows, accountRows, balancesMap] = await Promise.all([
       this.db
         .select()
         .from(fundPolicies)
@@ -303,9 +324,11 @@ export class FundsService {
         .from(fundAccounts)
         .where(eq(fundAccounts.fundId, fundId))
         .orderBy(fundAccounts.code),
+      this.ledger.getFundBalancesMap([fundId]),
     ]);
 
     const policy = policyRows[0];
+    const bal = balancesMap.get(fundId);
     const effectiveRole = access.fundRoleCode ?? access.orgRoleCode;
 
     const hasPerm = (perm: (typeof PERMISSIONS)[keyof typeof PERMISSIONS]) =>
@@ -327,7 +350,11 @@ export class FundsService {
       currency: row.fund.currency,
       initialAmount: row.fund.initialAmount,
       targetAmount: row.fund.targetAmount,
-      confirmedBalance: "0.00",
+      confirmedBalance: bal?.confirmedBalance ?? "0.00",
+      totalConfirmedIn: bal?.totalConfirmedIn ?? "0.00",
+      totalConfirmedOut: bal?.totalConfirmedOut ?? "0.00",
+      pendingContributionCount: bal?.pendingContributionCount ?? 0,
+      pendingExpenseCount: bal?.pendingExpenseCount ?? 0,
       startDate: row.fund.startDate,
       endDate: row.fund.endDate,
       status: row.fund.status,
@@ -373,6 +400,8 @@ export class FundsService {
         canUpdatePolicy: hasPerm(PERMISSIONS.FUND_POLICY_UPDATE),
         canUpdateStatus: hasPerm(PERMISSIONS.FUND_STATUS_UPDATE),
         canManageMembers: hasPerm(PERMISSIONS.FUND_MEMBER_MANAGE),
+        canRecordContribution: hasPerm(PERMISSIONS.CONTRIBUTION_RECORD),
+        canRecordExpense: hasPerm(PERMISSIONS.EXPENSE_RECORD),
       },
     };
   }
@@ -492,6 +521,8 @@ export class FundsService {
           isSystem: true,
         }))
       );
+
+      await ensureDefaultExpenseCategories(tx, input.organizationId, fund.id);
 
       return fund;
     });

@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BookOpen, ShieldCheck, Users } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import { SectionSubNav } from "@/components/layout/section-subnav";
-import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -20,6 +28,7 @@ import {
 } from "@/lib/formatters";
 import { requirePageUser } from "@/modules/auth/auth.guard";
 import { createFundsService } from "@/modules/funds/funds.service";
+import { createLedgerService } from "@/modules/ledger/ledger.service";
 
 export const metadata: Metadata = {
   title: "ภาพรวมกองกลาง",
@@ -42,8 +51,15 @@ export default async function FundOverviewPage({
     notFound();
   }
 
+  const recentTransactions = await createLedgerService().listFundTransactions(
+    user.id,
+    fundId,
+    5
+  );
+
   const navItems = [
     { href: `/funds/${fundId}/overview`, label: "ภาพรวม" },
+    { href: `/funds/${fundId}/transactions`, label: "รายการเงิน" },
     { href: `/funds/${fundId}/members`, label: "สมาชิก" },
     { href: `/funds/${fundId}/settings`, label: "ตั้งค่าและนโยบาย" },
   ];
@@ -83,13 +99,13 @@ export default async function FundOverviewPage({
             <div className="rounded-xl border border-[#F0E4E8] bg-[#FFF9FA] p-3">
               <p className="text-xs text-[#82747A]">เงินเข้ายืนยันแล้ว</p>
               <p className="mt-1 font-semibold text-[#39866A] tabular-nums">
-                {formatCurrency("0.00", fund.currency)}
+                +{formatCurrency(fund.totalConfirmedIn, fund.currency)}
               </p>
             </div>
             <div className="rounded-xl border border-[#F0E4E8] bg-[#FFF9FA] p-3">
               <p className="text-xs text-[#82747A]">เงินออกยืนยันแล้ว</p>
               <p className="mt-1 font-semibold text-[#C65C64] tabular-nums">
-                {formatCurrency("0.00", fund.currency)}
+                -{formatCurrency(fund.totalConfirmedOut, fund.currency)}
               </p>
             </div>
             <div className="rounded-xl border border-[#F0E4E8] bg-[#FFF9FA] p-3">
@@ -109,10 +125,68 @@ export default async function FundOverviewPage({
             </div>
           </div>
 
-          <Alert variant="info" className="mt-4">
-            ระบบบันทึกเงินเข้า รายจ่าย แนบสลิป และสมุดบัญชีคู่ (Double-entry Ledger)
-            จะเปิดใช้งานใน Phase 2 — ยอดคงเหลือจะคำนวณจากรายการที่ยืนยันเท่านั้น
-          </Alert>
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            <Link href={`/funds/${fund.id}/transactions?action=in`}>
+              <Button
+                size="md"
+                className="bg-[#39866A] hover:bg-[#2F7058] shadow-none"
+              >
+                <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
+                {fund.permissions.canRecordContribution
+                  ? "บันทึกเงินเข้า"
+                  : "แจ้งโอนเงิน"}
+              </Button>
+            </Link>
+            {fund.permissions.canRecordExpense ? (
+              <Link href={`/funds/${fund.id}/transactions?action=out`}>
+                <Button variant="danger" size="md">
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  บันทึกรายจ่าย
+                </Button>
+              </Link>
+            ) : null}
+            <Link href={`/funds/${fund.id}/transactions`}>
+              <Button variant="outline" size="md">
+                <span>ดูประวัติทั้งหมด</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </Link>
+          </div>
+
+          {recentTransactions.length > 0 ? (
+            <div className="mt-5 space-y-2 border-t border-[#F0E4E8] pt-4">
+              <p className="text-xs font-semibold text-[#82747A]">
+                รายการเคลื่อนไหวล่าสุด
+              </p>
+              {recentTransactions.map((tx) => (
+                <Link
+                  key={tx.id}
+                  href={`/funds/${fund.id}/transactions/${tx.id}`}
+                  className="flex items-center justify-between rounded-xl border border-[#F0E4E8] bg-[#FFF9FA] px-3 py-2.5 text-sm hover:border-[#D96C91]/50"
+                >
+                  <span className="truncate font-medium text-[#382D32]">
+                    {tx.description}
+                  </span>
+                  <span
+                    className={`shrink-0 font-bold tabular-nums ${
+                      tx.type === "CONTRIBUTION"
+                        ? "text-[#39866A]"
+                        : tx.type === "EXPENSE"
+                          ? "text-[#C65C64]"
+                          : "text-[#C18A43]"
+                    }`}
+                  >
+                    {tx.type === "CONTRIBUTION"
+                      ? "+"
+                      : tx.type === "EXPENSE"
+                        ? "-"
+                        : ""}
+                    {formatCurrency(tx.amount, tx.currency)}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 

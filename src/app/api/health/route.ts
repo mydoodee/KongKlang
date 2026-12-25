@@ -13,7 +13,7 @@ export async function GET(): Promise<NextResponse> {
       data: {
         status,
         service: "kongklang",
-        phase: "0-foundation",
+        phase: "2-financial-core",
         database: {
           connected: db.connected,
           latencyMs: db.latencyMs,
