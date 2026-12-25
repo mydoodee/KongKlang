@@ -173,14 +173,16 @@ Extract ALL visible expense details from this slip or receipt as strict JSON:
 ${sharedRules}`;
 
   try {
+    const model = process.env.GEMINI_SLIP_MODEL?.trim() || "gemini-3.5-flash-lite";
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [
             {
+              role: "user",
               parts: [
                 { text: prompt },
                 {
@@ -225,10 +227,15 @@ ${sharedRules}`;
 
     const payload = (await response.json()) as {
       candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
+        content?: {
+          parts?: Array<{ text?: string; thought?: boolean }>;
+        };
       }>;
     };
-    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text;
+    const parts = payload.candidates?.[0]?.content?.parts ?? [];
+    const rawText =
+      parts.find((p) => !p.thought && typeof p.text === "string")?.text ??
+      parts.find((p) => typeof p.text === "string")?.text;
     if (!rawText) return { data: null, error: null };
 
     const cleaned = rawText
